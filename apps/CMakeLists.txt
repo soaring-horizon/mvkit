@@ -7,15 +7,17 @@ endif()
 
 # Studio is an SDK consumer. Core can execute in the worker without Widgets.
 add_library(mvkit_studio_core STATIC
-  src/io/input_migration.cpp
-  src/io/input_migration.hpp
   src/io/project_io.cpp
   src/io/project_io.hpp
   src/io/capture_resources.cpp
+  src/io/capture_resources.hpp
   src/io/delivery_report.cpp
   src/io/delivery_report.hpp
+  src/io/document_json.cpp
+  src/io/document_json.hpp
   src/io/model_template.cpp
   src/io/spatial_files.cpp
+  src/io/spatial_files.hpp
   src/model/sample_edit.cpp
   src/model/sample_edit.hpp
   src/model/project_state.hpp
@@ -26,6 +28,7 @@ add_library(mvkit_studio_core STATIC
   src/model/image_preview.cpp
   src/model/image_preview.hpp
   src/model/input_data.cpp
+  src/model/input_data.hpp
   src/model/workflow_ports.cpp
   src/model/workflow_ports.hpp
   src/model/metadata_limits.hpp
@@ -45,8 +48,10 @@ add_library(mvkit_studio_core STATIC
   src/operators/operator_registry.hpp
   src/operators/range_model.cpp
   src/operators/range_model.hpp
-  src/operators/spatial_data.cpp
+  src/operators/spatial_operators.cpp
+  src/operators/spatial_operators.hpp
   src/operators/structured_light.cpp
+  src/operators/structured_light.hpp
   src/runtime/execution.cpp
   src/runtime/execution.hpp
   src/runtime/run_controller.cpp
@@ -63,6 +68,8 @@ target_include_directories(mvkit_studio_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}
 target_link_libraries(mvkit_studio_core PUBLIC mvkit::CXX Qt5::Core Qt5::Gui)
 
 add_library(mvkit_studio_ui STATIC
+  src/ui/dialogs/input_merge_dialog.cpp
+  src/ui/dialogs/input_merge_dialog.hpp
   src/ui/dialogs/resource_manager.cpp
   src/ui/dialogs/resource_manager.hpp
   src/ui/dialogs/sample_projects.cpp
@@ -71,27 +78,28 @@ add_library(mvkit_studio_ui STATIC
   src/ui/dialogs/sequence_view.hpp
   src/ui/shell/calibration_ui.cpp
   src/ui/shell/capture_ui.cpp
+  src/ui/shell/commands_ui.cpp
   src/ui/shell/delivery_ui.cpp
-  src/ui/shell/depth_scale_ui.cpp
   src/ui/shell/diagnostics_ui.cpp
   src/ui/shell/edit_history.cpp
+  src/ui/shell/execution_ui.cpp
   src/ui/shell/geometry_ui.cpp
-  src/ui/shell/workflow_inputs_ui.cpp
   src/ui/shell/input_ui.cpp
   src/ui/shell/inspector_ui.cpp
-  src/ui/shell/commands_ui.cpp
-  src/ui/shell/project_ui.cpp
-  src/ui/shell/loading_ui.cpp
-  src/ui/shell/layout_state.cpp
   src/ui/shell/main_window.cpp
   src/ui/shell/main_window.hpp
-  src/ui/shell/range_project.cpp
+  src/ui/shell/project_ui.cpp
   src/ui/shell/range_ui.cpp
-  src/ui/shell/spatial_delivery.cpp
+  src/ui/shell/sample_session_ui.cpp
+  src/ui/shell/shell_state.hpp
   src/ui/shell/spatial_ui.cpp
   src/ui/shell/structured_ui.cpp
+  src/ui/shell/studio_session.cpp
+  src/ui/shell/studio_session.hpp
   src/ui/shell/view_debug.cpp
   src/ui/shell/workbench_context.cpp
+  src/ui/shell/workflow_graph_ui.cpp
+  src/ui/shell/workflow_inputs_ui.cpp
   src/ui/style/appearance.cpp
   src/ui/style/appearance.hpp
   src/ui/style/studio_ui.qrc
@@ -99,8 +107,8 @@ add_library(mvkit_studio_ui STATIC
   src/ui/style/operator_icons.hpp
   src/ui/style/window_chrome.cpp
   src/ui/style/window_chrome.hpp
-  src/ui/style/fluent_paths.hpp
-  src/ui/style/lucide_toolbar_paths.hpp
+  src/ui/style/generated/fluent_paths.hpp
+  src/ui/style/generated/lucide_toolbar_paths.hpp
   src/ui/views/image_view.cpp
   src/ui/views/image_view.hpp
   src/ui/views/model_view.cpp
@@ -109,7 +117,11 @@ add_library(mvkit_studio_ui STATIC
   src/ui/views/workflow_view.cpp
   src/ui/views/workflow_view.hpp
   src/ui/widgets/add_data_button.hpp
+  src/ui/widgets/basic_parameter_panel.cpp
+  src/ui/widgets/basic_parameter_panel.hpp
   src/ui/widgets/filmstrip_scroll.hpp
+  src/ui/widgets/filmstrip_widget.cpp
+  src/ui/widgets/filmstrip_widget.hpp
   src/ui/widgets/loading_task.hpp
   src/ui/widgets/node_view_dock.hpp
   src/ui/widgets/parameter_grid.hpp

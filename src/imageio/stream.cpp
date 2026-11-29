@@ -37,6 +37,10 @@ std::size_t MemoryOutputStream::write(const void* src, std::size_t bytes) {
 
 bool MemoryOutputStream::seek(std::uint64_t offset) {
   if (offset > std::numeric_limits<std::size_t>::max()) return false;
+  // Preserve small zero-filled gaps without letting a seek alone prescribe a
+  // large allocation on the next write.
+  constexpr std::size_t max_sparse_gap = 1024 * 1024;
+  if (offset > data_.size() && offset - data_.size() > max_sparse_gap) return false;
   position_ = static_cast<std::size_t>(offset);
   return true;
 }

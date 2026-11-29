@@ -21,12 +21,14 @@ namespace workbench {
 class CommandToolbar final : public QToolBar {
  public:
   using QToolBar::QToolBar;
+
  protected:
   void resizeEvent(QResizeEvent* event) override {
     QToolBar::resizeEvent(event);
-    if(toolButtonStyle()!=Qt::ToolButtonIconOnly)setToolButtonStyle(Qt::ToolButtonIconOnly);
+    if (toolButtonStyle() != Qt::ToolButtonIconOnly) setToolButtonStyle(Qt::ToolButtonIconOnly);
   }
 };
+
 // Keep the full value available even when the current pane cannot display it.
 class ElidedLabel final : public QLabel {
  public:
@@ -35,13 +37,20 @@ class ElidedLabel final : public QLabel {
     setMinimumWidth(0);
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
   }
+
   void setText(const QString& text) {
     QLabel::setText(text);
     setToolTip(text);
     update();
   }
+
   QString fullText() const { return text(); }
-  void setElideMode(Qt::TextElideMode mode) { mode_ = mode; update(); }
+
+  void setElideMode(Qt::TextElideMode mode) {
+    mode_ = mode;
+    update();
+  }
+
  protected:
   void paintEvent(QPaintEvent*) override {
     QPainter painter(this);
@@ -49,9 +58,10 @@ class ElidedLabel final : public QLabel {
     option.initFrom(this);
     style()->drawPrimitive(QStyle::PE_Widget, &option, &painter, this);
     painter.setPen(palette().color(QPalette::WindowText));
-    painter.drawText(contentsRect(), alignment(), fontMetrics().elidedText(
-        text(), mode_, qMax(0, contentsRect().width())));
+    painter.drawText(contentsRect(), alignment(),
+                     fontMetrics().elidedText(text(), mode_, qMax(0, contentsRect().width())));
   }
+
  private:
   Qt::TextElideMode mode_ = Qt::ElideRight;
 };
@@ -63,6 +73,7 @@ class ViewSplitter final : public QSplitter {
     setHandleWidth(7);
     setChildrenCollapsible(false);
   }
+
  protected:
   QSplitterHandle* createHandle() override {
     auto* handle = new QSplitterHandle(orientation(), this);
@@ -88,8 +99,8 @@ class SpatialToolbar final : public QWidget {
     choice->setMinimumContentsLength(10);
     choice->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     choice->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    pair_ = new PairViewButtons(choice,this);
-    row->addWidget(pair_,0,Qt::AlignLeft);
+    pair_ = new PairViewButtons(choice, this);
+    row->addWidget(pair_, 0, Qt::AlignLeft);
     row->addWidget(choice, 2);
     color = new QComboBox(this);
     color->addItems({QStringLiteral("伪彩"), QStringLiteral("灰度")});
@@ -105,8 +116,8 @@ class SpatialToolbar final : public QWidget {
     row->addWidget(legend, 1);
     more_ = new QToolButton(this);
     more_->setIcon(studioIcon("more"));
-    more_->setIconSize(QSize(18,18));
-    more_->setFixedSize(40,28);
+    more_->setIconSize(QSize(18, 18));
+    more_->setFixedSize(40, 28);
     more_->setStyleSheet("QToolButton{padding:2px 9px 2px 2px;min-height:0;min-width:0;}");
     more_->setAccessibleName(QStringLiteral("更多显示设置"));
     more_->setToolTip(QStringLiteral("更多显示设置"));
@@ -114,7 +125,8 @@ class SpatialToolbar final : public QWidget {
     auto* menu = new QMenu(more_);
     more_->setMenu(menu);
     row->addWidget(more_);
-    row_ = row;row->addStretch(0);
+    row_ = row;
+    row->addStretch(0);
     connect(menu, &QMenu::aboutToShow, this, [this, menu] {
       menu->clear();
       if (!intensity_) {
@@ -129,7 +141,8 @@ class SpatialToolbar final : public QWidget {
         }
       }
       if (depth_ || residual_) {
-        auto* a = menu->addAction(residual_ ? QStringLiteral("残差显示…") : QStringLiteral("深度色阶…"));
+        auto* a =
+            menu->addAction(residual_ ? QStringLiteral("残差显示…") : QStringLiteral("深度色阶…"));
         connect(a, &QAction::triggered, scale, &QToolButton::click);
       }
       if (!legend->fullText().isEmpty()) {
@@ -139,29 +152,43 @@ class SpatialToolbar final : public QWidget {
       }
     });
   }
+
   QSize minimumSizeHint() const override { return {180, 40}; }
+
   void setDisplayModes(bool intensity, bool depth, bool residual = false) {
-    intensity_ = intensity; depth_ = depth; residual_ = residual; adapt();
+    intensity_ = intensity;
+    depth_ = depth;
+    residual_ = residual;
+    adapt();
   }
+
   QComboBox* color = nullptr;
   QToolButton* scale = nullptr;
   ElidedLabel* legend = nullptr;
+
  protected:
-  void resizeEvent(QResizeEvent* e) override { QWidget::resizeEvent(e); adapt(); }
+  void resizeEvent(QResizeEvent* e) override {
+    QWidget::resizeEvent(e);
+    adapt();
+  }
+
  private:
   void adapt() {
-    const bool pair=choice_->count()==2 && choice_->findData("left")>=0 && choice_->findData("right")>=0;
-    pair_->setVisible(pair);choice_->setVisible(!pair);
+    const bool pair =
+        choice_->count() == 2 && choice_->findData("left") >= 0 && choice_->findData("right") >= 0;
+    pair_->setVisible(pair);
+    choice_->setVisible(!pair);
     pair_->refresh();
-    row_->setStretch(row_->count()-1,pair?1:0);
+    row_->setStretch(row_->count() - 1, pair ? 1 : 0);
     color->setVisible(!intensity_ && width() >= 440);
     scale->setVisible((depth_ || residual_) && width() >= 340);
     legend->setVisible(!pair && width() >= 580);
     more_->setVisible(!pair && width() < 580);
   }
-  QComboBox* choice_=nullptr;
-  PairViewButtons* pair_=nullptr;
-  QHBoxLayout* row_=nullptr;
+
+  QComboBox* choice_ = nullptr;
+  PairViewButtons* pair_ = nullptr;
+  QHBoxLayout* row_ = nullptr;
   QToolButton* more_ = nullptr;
   bool intensity_ = false, depth_ = false, residual_ = false;
 };

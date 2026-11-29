@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 #include <QWidget>
+
 namespace workbench {
 class WindowChrome final : public QWidget {
  public:
@@ -17,6 +18,7 @@ class WindowChrome final : public QWidget {
   QPoint offset_;
   bool dragging_ = false;
 };
+
 // Restore native sizing for the frameless main window, retaining its custom client area.
 void enableStudioNativeResize(QWidget* window);
 bool handleStudioNativeEvent(QWidget* window, void* message, long* result);

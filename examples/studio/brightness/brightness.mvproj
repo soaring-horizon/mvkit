@@ -1,13 +1,17 @@
 {
     "active": 0,
+    "activeInput": "image",
     "angleConvention": "image-clockwise",
     "basicParameters": {
         "algorithm": "regions",
         "angleExtent": 20,
         "angleStart": -10,
-        "comparisonAsset": {
+        "calibrationAsset": {},
+        "calibrationConfig": {
+            "boardPath": null,
+            "sourcePath": null
         },
-        "comparisonName": "",
+        "calibrationName": "",
         "edgeHigh": 40,
         "edgeLow": 18,
         "filter": 0,
@@ -18,8 +22,7 @@
         "minimum": 105,
         "minimumArea": 0,
         "opening": 0,
-        "options": {
-        },
+        "options": {},
         "score": 0.7,
         "sigma": 1.2,
         "template": ""
@@ -28,17 +31,17 @@
     "format": "mvkit-studio",
     "images": [
         {
+            "capture": {},
             "format": "mvkit-workbench",
             "image": "../data/synthetic/d5ada16157923ff2/normal.png",
+            "imagePixelSha256": "fd3b32ada264f054fb0fbdc428b74beb4e70d575db476b4fa89b7ee48a59b3f8",
             "nodeSettings": [
                 {
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
-                    "inputs": {
-                    },
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -78,8 +81,7 @@
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "Image": {
                             "node": 0,
@@ -125,8 +127,7 @@
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "Image": {
                             "node": 0,
@@ -176,8 +177,7 @@
                     "calibrationSource": -2,
                     "dataA": 2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "ObjectA": {
                             "node": 2,
@@ -224,9 +224,12 @@
                 "algorithm": "regions",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -237,8 +240,7 @@
                 "minimum": 105,
                 "minimumArea": 0,
                 "opening": 0,
-                "options": {
-                },
+                "options": {},
                 "score": 0.7,
                 "sigma": 1.2,
                 "template": ""
@@ -249,6 +251,7 @@
                 false,
                 false
             ],
+            "resourceId": "2802108f-7166-4087-ac1f-77659c8d9ab0",
             "roi": {
                 "angle": 0,
                 "height": 0,
@@ -258,6 +261,7 @@
                 "x": 0,
                 "y": 0
             },
+            "runSelected": true,
             "sourceInputs": {
                 "image": {
                     "files": [
@@ -267,8 +271,7 @@
                         "fd3b32ada264f054fb0fbdc428b74beb4e70d575db476b4fa89b7ee48a59b3f8"
                     ],
                     "sequence": false,
-                    "views": [
-                    ]
+                    "views": []
                 }
             },
             "version": 1,
@@ -278,14 +281,55 @@
                 false,
                 false,
                 false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
                 false
             ],
             "workbenchRanges": [
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -322,10 +366,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -362,10 +407,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -402,10 +448,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -442,10 +489,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -482,10 +530,1651 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
                     ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -524,17 +2213,17 @@
             ]
         },
         {
+            "capture": {},
             "format": "mvkit-workbench",
             "image": "../data/synthetic/abdc77f6b4815235/dim.png",
+            "imagePixelSha256": "963229028a8463d74bd27e5f9e699724585ba34bc7baddc49ba9c3f70d2aac49",
             "nodeSettings": [
                 {
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
-                    "inputs": {
-                    },
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -574,8 +2263,7 @@
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "Image": {
                             "node": 0,
@@ -621,8 +2309,7 @@
                     "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "Image": {
                             "node": 0,
@@ -672,8 +2359,7 @@
                     "calibrationSource": -2,
                     "dataA": 2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
                     "inputs": {
                         "ObjectA": {
                             "node": 2,
@@ -720,9 +2406,12 @@
                 "algorithm": "regions",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -733,8 +2422,7 @@
                 "minimum": 105,
                 "minimumArea": 0,
                 "opening": 0,
-                "options": {
-                },
+                "options": {},
                 "score": 0.7,
                 "sigma": 1.2,
                 "template": ""
@@ -745,6 +2433,7 @@
                 false,
                 false
             ],
+            "resourceId": "89240a6d-d0d0-4f26-a910-015e6fdfb365",
             "roi": {
                 "angle": 0,
                 "height": 0,
@@ -754,6 +2443,7 @@
                 "x": 0,
                 "y": 0
             },
+            "runSelected": true,
             "sourceInputs": {
                 "image": {
                     "files": [
@@ -763,8 +2453,7 @@
                         "963229028a8463d74bd27e5f9e699724585ba34bc7baddc49ba9c3f70d2aac49"
                     ],
                     "sequence": false,
-                    "views": [
-                    ]
+                    "views": []
                 }
             },
             "version": 1,
@@ -774,14 +2463,55 @@
                 false,
                 false,
                 false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
+                false,
                 false
             ],
             "workbenchRanges": [
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -818,10 +2548,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -858,10 +2589,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -898,10 +2630,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -938,10 +2671,11 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
-                    ],
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -978,10 +2712,1651 @@
                     }
                 },
                 {
+                    "calibrationSource": -2,
                     "dataA": -2,
                     "dataB": -2,
-                    "exclusions": [
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
                     ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
+                    "iteratePose": false,
+                    "modelId": "",
+                    "poseInstance": 0,
+                    "poseReferenceSet": false,
+                    "poseSource": -1,
+                    "referenceAngle": 0,
+                    "referenceModelKey": "",
+                    "referencePixelKey": "",
+                    "referenceSize": [
+                        -1,
+                        -1
+                    ],
+                    "referenceX": 0,
+                    "referenceY": 0,
+                    "regionSource": -1,
+                    "roi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    },
+                    "scope": 0,
+                    "templateRoi": {
+                        "angle": 0,
+                        "height": 0,
+                        "innerRatio": 0.5,
+                        "kind": 0,
+                        "width": 0,
+                        "x": 0,
+                        "y": 0
+                    }
+                },
+                {
+                    "calibrationSource": -2,
+                    "dataA": -2,
+                    "dataB": -2,
+                    "exclusions": [],
+                    "inputs": {},
                     "iteratePose": false,
                     "modelId": "",
                     "poseInstance": 0,
@@ -1020,9 +4395,14 @@
             ]
         }
     ],
+    "inputTracks": {
+        "26123852-485c-40fa-b349-458eec218f4e": "image",
+        "38425f0e-706c-4224-94f2-0e4f1242b8cf": "image",
+        "40ad51ca-8deb-4acb-9f3e-2b2a731c5363": "image",
+        "de8bab83-3143-41bf-a8e4-3ab1d10a63b3": "image"
+    },
     "mode": "workflow",
-    "models": [
-    ],
+    "models": [],
     "nodeAliases": [
         "图像输入",
         "区域分割",
@@ -1041,10 +4421,8 @@
             "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
-            "inputs": {
-            },
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1084,8 +4462,7 @@
             "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
             "inputs": {
                 "Image": {
                     "node": 0,
@@ -1131,8 +4508,7 @@
             "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
             "inputs": {
                 "Image": {
                     "node": 0,
@@ -1182,8 +4558,7 @@
             "calibrationSource": -2,
             "dataA": 2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
             "inputs": {
                 "ObjectA": {
                     "node": 2,
@@ -1226,13 +4601,14 @@
             }
         }
     ],
-    "version": 20,
+    "version": 22,
     "workbenchRanges": [
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1269,10 +4645,11 @@
             }
         },
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1309,10 +4686,11 @@
             }
         },
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1349,10 +4727,11 @@
             }
         },
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1389,10 +4768,11 @@
             }
         },
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
-            ],
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1429,10 +4809,1651 @@
             }
         },
         {
+            "calibrationSource": -2,
             "dataA": -2,
             "dataB": -2,
-            "exclusions": [
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
             ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
+            "iteratePose": false,
+            "modelId": "",
+            "poseInstance": 0,
+            "poseReferenceSet": false,
+            "poseSource": -1,
+            "referenceAngle": 0,
+            "referenceModelKey": "",
+            "referencePixelKey": "",
+            "referenceSize": [
+                -1,
+                -1
+            ],
+            "referenceX": 0,
+            "referenceY": 0,
+            "regionSource": -1,
+            "roi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            },
+            "scope": 0,
+            "templateRoi": {
+                "angle": 0,
+                "height": 0,
+                "innerRatio": 0.5,
+                "kind": 0,
+                "width": 0,
+                "x": 0,
+                "y": 0
+            }
+        },
+        {
+            "calibrationSource": -2,
+            "dataA": -2,
+            "dataB": -2,
+            "exclusions": [],
+            "inputs": {},
             "iteratePose": false,
             "modelId": "",
             "poseInstance": 0,
@@ -1475,9 +6496,12 @@
                 "algorithm": "image_input",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -1501,9 +6525,12 @@
                 "algorithm": "regions",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -1527,9 +6554,12 @@
                 "algorithm": "gray_stats",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -1553,9 +6583,12 @@
                 "algorithm": "judge",
                 "angleExtent": 20,
                 "angleStart": -10,
-                "comparisonAsset": {
+                "calibrationAsset": {},
+                "calibrationConfig": {
+                    "boardPath": null,
+                    "sourcePath": null
                 },
-                "comparisonName": "",
+                "calibrationName": "",
                 "edgeHigh": 40,
                 "edgeLow": 18,
                 "filter": 0,
@@ -1583,8 +6616,7 @@
         -2
     ],
     "workflowLinks": [
-        [
-        ],
+        [],
         [
             0
         ],

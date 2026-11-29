@@ -1,8 +1,8 @@
 #include <calibration/targets/find_calib_object.hpp>
 #include <calibration/targets/calplate.hpp>
 #include <calibration/targets/caltab.hpp>
-#include <calibration/calibration/homography.hpp>
-#include <calibration/calibration/initialize.hpp>
+#include <calibration/camera_calib/homography.hpp>
+#include <calibration/camera_calib/initialize.hpp>
 #include <calibration/camera_parameters.hpp>
 
 #include <algorithm>

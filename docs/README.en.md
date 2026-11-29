@@ -8,7 +8,7 @@
 
 **MV Studio** is the companion desktop application for testing operators, building workflows, managing inputs, and inspecting 2D and 3D results.
 
-Version **0.2.0** · [Release notes](version.md) · [MV Studio quick start and build guide](../apps/README.md)
+Version **0.2.1** · [Release notes](version.md) · [MV Studio quick start and build guide](../apps/README.md)
 
 The project is in active development, and API/ABI compatibility is not guaranteed. Pin a release or commit when integrating the SDK, or maintain a fork. In existing comparison tests, most cases produced accuracy comparable to HALCON, with runtimes around **1–2 times** those of HALCON in typical tested cases.
 
@@ -77,7 +77,7 @@ The production shared libraries are `mvkit` and `mvkitcpp`. Internal algorithm l
 | Image I/O | BMP, JPEG, PNG, TIFF |
 | Image processing | Filtering, fixed and adaptive thresholds, arithmetic, colors and channels, ROI, histograms, geometric transforms |
 | Regions and morphology | Connected components, set operations, selection, hole filling, dilation/erosion, opening/closing, watershed |
-| XLD and subpixel edges | Canny/Sobel edges, contour generation/transformation/segmentation/merging, line/circle/ellipse fitting |
+| XLD and subpixel edges | Canny/Sobel edges, contour generation/transformation/segmentation/merging, line/circle/ellipse/oriented rectangle fitting |
 | Shape matching | Image/XLD model creation, rotation and uniform scaling, multiple instances and models, subpixel localization, model I/O |
 | NCC matching | Grayscale correlation, rotation, multiple instances and models, polarity control, model I/O |
 | Calibration and geometry | Camera models, camera calibration, homography/PnP, distortion correction, projection, plane mapping, hand-eye calibration |

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(MVKit VERSION 0.2.0 LANGUAGES C CXX)
+project(MVKit VERSION 0.2.1 LANGUAGES C CXX)
 
 include(cmake/Configure.cmake)
 include(cmake/Targets.cmake)

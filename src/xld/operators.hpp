@@ -65,6 +65,21 @@ struct EllipseFitOptions { EllipseFitAlgorithm algorithm{EllipseFitAlgorithm::Hu
 struct EllipseFitResult {double row{},column{},phi{},radius1{},radius2{},start_phi{},end_phi{};PointOrder point_order{PointOrder::Positive};};
 [[nodiscard]] mv::core::XldContours gen_ellipse_contour_xld(double row,double column,double phi,double radius1,double radius2,double start,double end,PointOrder order,double resolution);
 [[nodiscard]] std::vector<EllipseFitResult> fit_ellipse_contour_xld(const mv::core::XldContours&,const EllipseFitOptions&);
+enum class RectangleFitAlgorithm { Regression, Huber, Tukey };
+struct RectangleFitOptions {
+  RectangleFitAlgorithm algorithm{RectangleFitAlgorithm::Regression};
+  int max_num_points{-1};
+  double max_closure_dist{0};
+  int clipping_end_points{0};
+  int iterations{3};
+  double clipping_factor{2};
+};
+struct RectangleFitResult {
+  double row{}, column{}, phi{}, length1{}, length2{};
+  PointOrder point_order{PointOrder::Positive};
+};
+[[nodiscard]] std::vector<RectangleFitResult> fit_rectangle2_contour_xld(
+    const mv::core::XldContours&, const RectangleFitOptions&);
 enum class ContourDistanceMode { PointToPoint, PointToSegment };
 enum class IntersectionMode { All, Mutual, Self };
 struct DistanceResult { mv::core::Tuple minimum,maximum; };

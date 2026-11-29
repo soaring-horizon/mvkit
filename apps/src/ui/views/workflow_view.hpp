@@ -5,27 +5,26 @@
 
 #include "runtime/execution.hpp"
 #include "operators/operator_registry.hpp"
+
 namespace workbench {
 class WorkflowView final : public QGraphicsView {
   Q_OBJECT
  public:
   explicit WorkflowView(QWidget* parent = nullptr);
+
   static QSizeF nodeSize() { return {144, 52}; }
-  void setSteps(const QVector<Parameters>& steps, int selected,
-                const QVector<int>& inputs = {},
-                const QVector<QPointF>& positions = {},
-                const QVector<QVector<int>>& links = {},
-                const QVector<int>& regions = {}, int output = -1,
-                const QVector<int>& poses = {}, const QStringList& names = {},
-                const QVector<int>& dataA = {}, const QVector<int>& dataB = {},
-                const QVector<NodeSettings>& bindings = {});
+
+  void setSteps(const QVector<Parameters>& steps, int selected, const QVector<int>& inputs = {},
+                const QVector<QPointF>& positions = {}, const QVector<QVector<int>>& links = {},
+                const QVector<int>& regions = {}, int output = -1, const QVector<int>& poses = {},
+                const QStringList& names = {}, const QVector<int>& dataA = {},
+                const QVector<int>& dataB = {}, const QVector<NodeSettings>& bindings = {});
   void setOutputs(const QVector<NodeOutput>& outputs);
   void resetExecution();
   void setRunning(int node);
   void fitGraph();
   bool canConnect(int source, int target) const;
-  int nearestSource(QPointF position,
-                    Algorithm tool = Algorithm::Regions) const;
+  int nearestSource(QPointF position, Algorithm tool = Algorithm::Regions) const;
   QVector<QPointF> nodePositions() const;
   QPair<int, int> insertionConnection(QPointF position) const;
   enum class Arrangement { Left, Top, Horizontal, Vertical };
@@ -51,8 +50,7 @@ class WorkflowView final : public QGraphicsView {
   void dependencyAdded(int target, int source);
   void connectionRemoved(int target, int source);
   void typedConnectionRemoved(int target, QString role, int source);
-  void connectionRewired(int oldTarget, int oldSource, int target, int source,
-                         QString role);
+  void connectionRewired(int oldTarget, int oldSource, int target, int source, QString role);
   void nodeMoved(int index, QPointF position);
   void nodeMoveStarted();
   void nodeMoveFinished();

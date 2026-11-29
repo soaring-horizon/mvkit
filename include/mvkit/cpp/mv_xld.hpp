@@ -466,6 +466,31 @@ class MVKIT_CPP_API MvXLDCont : public MvXLD {
                             double* Radius2, double* StartPhi, double* EndPhi, MvString* PointOrder) const;
 
   /**
+   * @brief 逐轮廓拟合旋转矩形，返回中心、角度、半边长和点序。
+   * @see mv_fit_rectangle2_contour_xld
+   */
+  void FitRectangle2ContourXld(const MvString& Algorithm, std::int64_t MaxNumPoints,
+                              double MaxClosureDist, std::int64_t ClippingEndPoints,
+                              std::int64_t Iterations, double ClippingFactor, MvTuple* Row,
+                              MvTuple* Column, MvTuple* Phi, MvTuple* Length1,
+                              MvTuple* Length2, MvTuple* PointOrder) const;
+  void FitRectangle2ContourXld(const MvString& Algorithm, std::int64_t MaxNumPoints,
+                              double MaxClosureDist, std::int64_t ClippingEndPoints,
+                              std::int64_t Iterations, double ClippingFactor, double* Row,
+                              double* Column, double* Phi, double* Length1,
+                              double* Length2, MvString* PointOrder) const;
+  void FitRectangle2ContourXld(const char* Algorithm, std::int64_t MaxNumPoints,
+                              double MaxClosureDist, std::int64_t ClippingEndPoints,
+                              std::int64_t Iterations, double ClippingFactor, double* Row,
+                              double* Column, double* Phi, double* Length1,
+                              double* Length2, MvString* PointOrder) const;
+  void FitRectangle2ContourXld(const wchar_t* Algorithm, std::int64_t MaxNumPoints,
+                              double MaxClosureDist, std::int64_t ClippingEndPoints,
+                              std::int64_t Iterations, double ClippingFactor, double* Row,
+                              double* Column, double* Phi, double* Length1,
+                              double* Length2, MvString* PointOrder) const;
+
+  /**
    * @brief 将 XLD 轮廓分割为几何段。
    *
    * @param[in] Mode 处理或查询模式；调用期间借用，不转移所有权。
@@ -1746,6 +1771,12 @@ MVKIT_CPP_API void FitCircleContourXld(const MvObject& Contours, const MvTuple& 
  * @see mv_fit_ellipse_contour_xld
  */
 MVKIT_CPP_API void FitEllipseContourXld(const MvObject& Contours, const MvTuple& Algorithm, const MvTuple& MaxNumPoints, const MvTuple& MaxClosureDist, const MvTuple& ClippingEndPoints, const MvTuple& VossTabSize, const MvTuple& Iterations, const MvTuple& ClippingFactor, MvTuple* Row, MvTuple* Column, MvTuple* Phi, MvTuple* Radius1, MvTuple* Radius2, MvTuple* StartPhi, MvTuple* EndPhi, MvTuple* PointOrder);
+
+/** @see mv_fit_rectangle2_contour_xld */
+MVKIT_CPP_API void FitRectangle2ContourXld(const MvObject& Contours, const MvTuple& Algorithm,
+    const MvTuple& MaxNumPoints, const MvTuple& MaxClosureDist, const MvTuple& ClippingEndPoints,
+    const MvTuple& Iterations, const MvTuple& ClippingFactor, MvTuple* Row, MvTuple* Column,
+    MvTuple* Phi, MvTuple* Length1, MvTuple* Length2, MvTuple* PointOrder);
 
 }
 

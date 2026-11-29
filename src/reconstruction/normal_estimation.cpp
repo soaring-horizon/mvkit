@@ -8,29 +8,51 @@
 #include <numeric>
 #include <reconstruction/neighborhood_index.hpp>
 #include <vector>
+
 namespace mv::reconstruction {
 namespace {
 constexpr auto op = "surface_normals_object_model_3d";
 using P = Point3d;
-P add(P a, P b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-P sub(P a, P b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-P mul(P a, double s) { return {a.x * s, a.y * s, a.z * s}; }
-double dot(P a, P b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-P cross(P a, P b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+
+P add(P a, P b) {
+  return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+P sub(P a, P b) {
+  return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+
+P mul(P a, double s) {
+  return {a.x * s, a.y * s, a.z * s};
+}
+
+double dot(P a, P b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+P cross(P a, P b) {
+  return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
 P unit(P a) {
   const auto n = std::hypot(a.x, a.y, a.z);
   return n > 0 && std::isfinite(n) ? mul(a, 1 / n) : P{};
 }
+
 bool valid(const ObjectModel3DData& m, std::size_t i) {
   const auto p = m.points[i];
-  return (m.valid.empty() || m.valid[i]) && std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
+  return (m.valid.empty() || m.valid[i]) && std::isfinite(p.x) && std::isfinite(p.y) &&
+         std::isfinite(p.z);
 }
+
 const auto& backend() {
   return calibration::numeric::shared_backend(calibration::numeric::default_backend_kind());
 }
+
 struct NormalWorkspace {
   std::vector<double> weights, covariance, eigenvalues, eigenvectors, hessian, rhs, coefficients;
 };
+
 bool plane(const std::vector<P>& points, const std::vector<double>& weights, P& center, P& normal,
            NormalWorkspace& workspace) {
   if (points.size() < 3) return false;
@@ -51,13 +73,15 @@ bool plane(const std::vector<P>& points, const std::vector<double>& weights, P& 
     auto p = sub(points[i], center);
     const double q[]{p.x, p.y, p.z}, w = weights.empty() ? 1 : weights[i];
     for (int a = 0; a < 3; ++a)
-      for (int b = 0; b < 3; ++b) cov[a * 3 + b] += w * q[a] * q[b];
+      for (int b = 0; b < 3; ++b)
+        cov[a * 3 + b] += w * q[a] * q[b];
   }
   if (!backend().symmetric_eigen(cov, 3, &ev, &vec) || !(ev[1] > 1e-12 * std::max(ev[2], 1e-30)))
     return false;
   normal = unit({vec[0], vec[3], vec[6]});
   return true;
 }
+
 P mls_normal(const std::vector<P>& points, const std::vector<double>& d2, P query,
              const NormalEstimationOptions& options, NormalWorkspace& workspace) {
   if (points.size() < 3) return {};
@@ -72,8 +96,10 @@ P mls_normal(const std::vector<P>& points, const std::vector<double>& d2, P quer
     // 一阶 MLS 只返回无权 PCA 法向，不计算不会被消费的 Gaussian 权重。
     auto& weights = workspace.weights;
     weights.resize(points.size());
-    for (std::size_t j = 0; j < points.size(); ++j) weights[j] = std::exp(-d2[j] / sigma2);
-    const P u = unit(cross(std::abs(normal.x) < .8 ? P{1, 0, 0} : P{0, 1, 0}, normal)), v = cross(normal, u);
+    for (std::size_t j = 0; j < points.size(); ++j)
+      weights[j] = std::exp(-d2[j] / sigma2);
+    const P u = unit(cross(std::abs(normal.x) < .8 ? P{1, 0, 0} : P{0, 1, 0}, normal)),
+            v = cross(normal, u);
     // 在以查询投影为中心的无量纲切平面拟合。
     const auto origin = sub(query, mul(normal, dot(sub(query, center), normal)));
     const double scale = std::sqrt(sigma2);
@@ -89,7 +115,8 @@ P mls_normal(const std::vector<P>& points, const std::vector<double>& d2, P quer
       const double a[]{1, x, y, x * x, x * y, y * y, x * x * x, x * x * y, x * y * y, y * y * y};
       for (std::size_t r = 0; r < count; ++r) {
         rhs[r] += weights[j] * a[r] * z;
-        for (std::size_t c = 0; c < count; ++c) h[r * count + c] += weights[j] * a[r] * a[c];
+        for (std::size_t c = 0; c < count; ++c)
+          h[r * count + c] += weights[j] * a[r] * a[c];
       }
     }
     auto& eigenvalues = workspace.eigenvalues;
@@ -103,11 +130,13 @@ P mls_normal(const std::vector<P>& points, const std::vector<double>& d2, P quer
   if (options.force_inwards && dot(normal, query) > 0) normal = mul(normal, -1);
   return normal;
 }
+
 void bad(const char* parameter, const char* message) {
-  throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, parameter, -1,
-                        message);
+  throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, parameter,
+                        -1, message);
 }
 }  // namespace
+
 ObjectModel3DData estimate_normals(const ObjectModel3DData& model, std::string_view method,
                                    const NormalEstimationOptions& options) {
   validate_object_model_3d(model);
@@ -117,7 +146,8 @@ ObjectModel3DData estimate_normals(const ObjectModel3DData& model, std::string_v
   NormalWorkspace workspace;
   if (method == "mls") {
     if (!options.neighbors) bad("mls_kNN", "positive neighborhood required");
-    if (options.order < 1 || options.order > 3) bad("mls_order", "polynomial order must be in [1,3]");
+    if (options.order < 1 || options.order > 3)
+      bad("mls_order", "polynomial order must be in [1,3]");
     if (!(options.relative_sigma > 0) || !std::isfinite(options.relative_sigma) ||
         options.absolute_sigma < 0 || !std::isfinite(options.absolute_sigma))
       bad("mls_relative_sigma", "positive finite sigma required");
@@ -167,7 +197,8 @@ ObjectModel3DData estimate_normals(const ObjectModel3DData& model, std::string_v
       points.clear();
       for (std::size_t r = row > 5 ? row - 5 : 0; r <= std::min(row + 5, height - 1); ++r)
         for (std::size_t c = col > 5 ? col - 5 : 0; c <= std::min(col + 5, width - 1); ++c)
-          if (raster[r * width + c] != missing) points.push_back(model.points[raster[r * width + c]]);
+          if (raster[r * width + c] != missing)
+            points.push_back(model.points[raster[r * width + c]]);
       P center{}, normal{};
       if (plane(points, {}, center, normal, workspace)) {
         // 使用映射切向保持表面方向，包含镜像传感器。
@@ -212,7 +243,8 @@ ObjectModel3DData estimate_normals(const ObjectModel3DData& model, std::string_v
               add(out.normals[face[corner]], mul(n, std::acos(std::clamp(dot(a, b), -1., 1.))));
       }
     }
-    for (auto& n : out.normals) n = unit(n);
+    for (auto& n : out.normals)
+      n = unit(n);
   } else
     bad("Method", "unknown surface normal method");
   return out;

@@ -6,14 +6,18 @@
 #include <mvkit/cpp/mvkit.hpp>
 
 #include "model/spatial_data.hpp"
+
 namespace workbench {
 class ElidedLabel;
+
 class ModelView final : public QWidget {
   Q_OBJECT
  public:
   explicit ModelView(QWidget* parent = nullptr);
   void load(const QString& path);
+
   int pointCount() const { return pointCount_; }
+
   void resetCamera();
   void setSpatial(std::shared_ptr<const SpatialData> data);
   void setResidualDisplay(const QImage& colors, double tolerance, bool onlyOutside);

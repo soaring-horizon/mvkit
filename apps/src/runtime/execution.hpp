@@ -14,6 +14,7 @@ class QTemporaryDir;
 
 namespace workbench {
 struct SpatialData;
+
 struct ResultObject {
   QString type;
   double measure = 0;
@@ -27,13 +28,13 @@ struct ResultObject {
   QMap<QString, double> values;
   QString label, unit;
   double radius2 = 0;
-  int instance =
-      0;  // 1-based within current matching result; 0 means no iteration.
+  int instance = 0;  // 1-based within current matching result; 0 means no iteration.
   QVector<QPointF> samples;
   QVector<double> residuals;
   int verdict = -1;  // -1 not a judgement, 0 NG, 1 OK.
 };
 enum class NodeState { Pending, Success, Error, Blocked };
+
 struct InstanceStatus {
   int index = 0;
   NodeState state = NodeState::Pending;
@@ -41,10 +42,11 @@ struct InstanceStatus {
   double algorithmMs = 0;
   int objectCount = 0;
 };
+
 struct NodeOutput {
   QByteArray calibrationResult;
-  std::shared_ptr<const SourceData> sourceData; // Worker-local sequence carrier.
-  std::shared_ptr<const Document> captureContext; // Frozen inputs of this branch.
+  std::shared_ptr<const SourceData> sourceData;    // Worker-local sequence carrier.
+  std::shared_ptr<const Document> captureContext;  // Frozen inputs of this branch.
   std::shared_ptr<const SpatialData> spatial;
   Parameters parameters;
   Roi roi;
@@ -65,6 +67,7 @@ struct NodeOutput {
   QString modelKey;
   QVector<InstanceStatus> instances;
 };
+
 struct Result {
   std::shared_ptr<const SpatialData> spatial;
   QVector<ResultObject> objects;
@@ -84,9 +87,10 @@ struct Result {
   QVector<InstanceStatus> instances;
   QByteArray calibrationResult;
 };
+
 bool acceptsData(Algorithm tool, const QString& type, bool second = false);
-bool executeInputNode(const Document& snapshot, int index,
-                      const QVector<NodeOutput>& outputs, NodeOutput& output);
+bool executeInputNode(const Document& snapshot, int index, const QVector<NodeOutput>& outputs,
+                      NodeOutput& output);
 void applyCaptureContext(Document& stage, const Document& capture);
 Result executeDetection(const Document& stage, const NodeOutput* a = nullptr,
                         const NodeOutput* b = nullptr);
@@ -94,22 +98,23 @@ QString fieldUnit(const ResultObject& object, const QString& field);
 QString fieldLabel(const QString& field);
 // Declared numerical output before a run; live object values take precedence.
 ResultObject numericalOutputSchema(const Parameters& parameters);
-Result executeGeometry(const Document& stage, const NodeOutput* a,
-                       const NodeOutput* b);
-Result execute(const Document& snapshot,
-               const std::function<void(int)>& started = {},
+Result executeGeometry(const Document& stage, const NodeOutput* a, const NodeOutput* b);
+Result execute(const Document& snapshot, const std::function<void(int)>& started = {},
                const QVector<NodeOutput>* overrides = nullptr);
-Result executeInstances(const Document& snapshot,
-                        const std::function<void(int)>& started);
+Result executeInstances(const Document& snapshot, const std::function<void(int)>& started);
+
 class ExecutionService final : public QObject {
   Q_OBJECT
  public:
-  explicit ExecutionService(QObject* parent = nullptr,
-                            const QString& program = {});
+  explicit ExecutionService(QObject* parent = nullptr, const QString& program = {});
   ~ExecutionService() override;
+
   bool busy() const { return worker_ != nullptr; }
-  bool start(const Document& snapshot, quint64 revision);
+
+  bool start(const Document& snapshot, quint64 revision,
+             const std::shared_ptr<QTemporaryDir>& calibrationCache = {});
   void cancel();
+  void shutdown();
  signals:
   void completed(quint64 revision, const workbench::Result& result);
   void nodeStarted(quint64 revision, int node);
@@ -118,6 +123,6 @@ class ExecutionService final : public QObject {
   QProcess* worker_ = nullptr;
   quint64 generation_ = 0;
   QString program_;
-  std::shared_ptr<QTemporaryDir> directory_;
+  bool closing_ = false;
 };
 }  // namespace workbench

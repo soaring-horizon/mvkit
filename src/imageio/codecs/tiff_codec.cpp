@@ -304,8 +304,13 @@ void decode_tiles(TIFF* tif, core::Image& image, const TiffLayout& layout, const
       }
       const auto copy_width = std::min<std::size_t>(tile_width, layout.width - x0);
       const auto copy_height = std::min<std::size_t>(tile_height, layout.height - y0);
+      const auto copy_bytes = copy_width * layout.bytes_per_sample;
+      const auto available = static_cast<std::size_t>(decoded);
+      if (copy_bytes > tile_row_bytes || available > buffer.size() ||
+          copy_bytes > available || copy_height - 1 > (available - copy_bytes) / tile_row_bytes) {
+        throw core::Exception(core::Status::DecodeError, "TiffCodec::decode", "truncated TIFF tile");
+      }
       if (layout.samples == 1) {
-        const auto copy_bytes = copy_width * layout.bytes_per_sample;
         auto* dst_base = static_cast<std::byte*>(image.mutable_data(0));
         for (std::size_t y = 0; y < copy_height; ++y) {
           std::memcpy(dst_base + (static_cast<std::size_t>(y0) + y) * image.stride(0) + static_cast<std::size_t>(x0) * layout.bytes_per_sample,
@@ -314,9 +319,6 @@ void decode_tiles(TIFF* tif, core::Image& image, const TiffLayout& layout, const
         }
       } else {
         const auto scalar_bytes = layout.bytes_per_sample / layout.samples;
-        const auto needed = (copy_height-1)*tile_row_bytes + copy_width*layout.bytes_per_sample;
-        if (static_cast<std::size_t>(decoded) < needed)
-          throw core::Exception(core::Status::DecodeError, "TiffCodec::decode", "truncated TIFF tile");
         for (std::size_t c = 0; c < layout.samples; ++c) {
           auto* dst = static_cast<std::byte*>(image.mutable_data(c));
           for (std::size_t y = 0; y < copy_height; ++y)

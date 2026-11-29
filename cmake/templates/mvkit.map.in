@@ -1,6 +1,11 @@
-MVKIT_@PROJECT_VERSION@ {
+MVKIT_0.2.0 {
   global:
     mv_*;
   local:
     *;
 };
+
+MVKIT_0.2.1 {
+  global:
+    mv_fit_rectangle2_contour_xld;
+} MVKIT_0.2.0;

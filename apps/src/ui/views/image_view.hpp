@@ -8,9 +8,9 @@
 class QGraphicsPixmapItem;
 class QGraphicsPathItem;
 class QLabel;
+
 namespace workbench {
 class ElidedLabel;
-
 
 class ImageView final : public QGraphicsView {
   Q_OBJECT
@@ -21,29 +21,31 @@ class ImageView final : public QGraphicsView {
   explicit ImageView(QWidget* parent = nullptr);
   void setImage(const QImage& image, bool preserveView = false);
   void setQualityVisible(bool visible);
+
   void setLinkedPixel(int row, int column) {
     linkedPixel_ = {double(column), double(row)};
     setProperty("linkedRow", row);
     setProperty("linkedColumn", column);
     viewport()->update();
   }
+
   void clearLinkedPixel() {
     linkedPixel_ = {-1, -1};
     setProperty("linkedRow", -1);
     setProperty("linkedColumn", -1);
     viewport()->update();
   }
+
   bool qualityVisible() const { return qualityVisible_; }
+
   void setImageName(const QString& name);
   void setPixelText(const QString& text);
-  void setPixelSample(int row, int column, const QString& values,
-                      PixelSource source,
+  void setPixelSample(int row, int column, const QString& values, PixelSource source,
                       mv::MvPixelType type = mv::MvPixelType::UInt8);
   void setRoi(const Roi& roi);
   void setRangeOverlay(const QPainterPath& path);
-  void setRangeContext(const QString& text, bool visibleAtRest,
-                        const QPointF& origin = {}, double angle = 0,
-                        bool frameVisible = false);
+  void setRangeContext(const QString& text, bool visibleAtRest, const QPointF& origin = {},
+                       double angle = 0, bool frameVisible = false);
   void setTool(Tool tool);
   void setRoiEditingEnabled(bool enabled);
   void setResults(const QVector<ResultObject>& objects);
@@ -53,33 +55,55 @@ class ImageView final : public QGraphicsView {
   void setLayerVisible(Layer layer, bool visible);
   bool layerVisible(Layer layer) const;
   void setCompare(bool enabled);
-  void setComparisonLabel(const QString& label) { comparisonLabel_ = label; viewport()->update(); }
+
+  void setComparisonLabel(const QString& label) {
+    comparisonLabel_ = label;
+    viewport()->update();
+  }
+
   bool compareEnabled() const { return compare_; }
+
   void setComparePosition(double position);
+
   double comparePosition() const { return comparePosition_; }
+
   double compareViewportX() const;
   PixelSource pixelSourceAt(int row, int column) const;
+
   bool hasImage() const { return !imageSize_.isEmpty(); }
+
   bool hasResultImage() const;
+
   bool hasElements() const { return !overlays_.isEmpty(); }
+
   QColor elementColor() const;
   QString elementIcon() const;
   QString elementDescription() const;
+
   void setEmptyText(const QString& text) {
     emptyText_ = text;
     viewport()->update();
   }
+
   void selectResult(int index);
   bool focusResult(int index);
+
   int selectedResult() const { return selectedResult_; }
+
   void fitImage();
   void actualSize();
   void zoomBy(double factor);
+
   double zoom() const { return transform().m11(); }
+
   Roi roi() const { return roi_; }
+
   bool roiSelected() const { return roiSelected_; }
+
   bool roiEditingEnabled() const { return editable_; }
+
   Tool tool() const { return tool_; }
+
  signals:
   void roiChanged(const workbench::Roi& roi);
   void cursorPixel(int row, int column);
@@ -148,9 +172,8 @@ class ImageView final : public QGraphicsView {
   QPointF anchor_;
   QPointF panAnchor_;
   int resizeHandle_ = -1, selectedResult_ = -1;
-  bool panning_ = false, fit_ = true, compare_ = false,
-       curtainDragging_ = false, roiSelected_ = false, editable_ = true,
-       spacePan_ = false, dark_ = false;
+  bool panning_ = false, fit_ = true, compare_ = false, curtainDragging_ = false,
+       roiSelected_ = false, editable_ = true, spacePan_ = false, dark_ = false;
   double comparePosition_ = .5;
   bool layers_[4] = {true, false, true, true};
 };

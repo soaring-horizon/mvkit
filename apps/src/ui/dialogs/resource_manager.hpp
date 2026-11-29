@@ -9,23 +9,32 @@ class QLabel;
 class QPushButton;
 class QSpinBox;
 class QTableWidget;
+
 namespace workbench {
 class MainWindow;
 class ImageView;
 class PairViewButtons;
+
 class ResourceManager final : public QDialog {
  public:
   explicit ResourceManager(MainWindow* owner);
   void focusInput(const QString& binding, int sample);
+
  protected:
   void closeEvent(QCloseEvent* event) override;
+
  private:
   struct InputColumn {
     QString key, title;
     QStringList nodes;
     bool sequence = false, multiView = false, conflict = false, editable = true;
   };
-  struct ViewColumn { int input = -1; QString role; };
+
+  struct ViewColumn {
+    int input = -1;
+    QString role;
+  };
+
   void refresh();
   void inspect();
   void updateActions();
@@ -44,8 +53,7 @@ class ResourceManager final : public QDialog {
   SourceData preview_;
   QTableWidget* table_ = nullptr;
   ImageView* view_ = nullptr;
-  QLabel *count_ = nullptr, *inputTitle_ = nullptr, *inputInfo_ = nullptr,
-         *path_ = nullptr,
+  QLabel *count_ = nullptr, *inputTitle_ = nullptr, *inputInfo_ = nullptr, *path_ = nullptr,
          *status_ = nullptr;
   QSpinBox* frame_ = nullptr;
   QComboBox* viewChoice_ = nullptr;
@@ -53,8 +61,8 @@ class ResourceManager final : public QDialog {
   QString binding_;
   PairViewButtons* viewButtons_ = nullptr;
   QLabel* viewNames_ = nullptr;
-  QPushButton *replaceInput_ = nullptr, *clearInput_ = nullptr,
-              *shareInput_ = nullptr, *order_ = nullptr, *browse_ = nullptr;
+  QPushButton *replaceInput_ = nullptr, *clearInput_ = nullptr, *shareInput_ = nullptr,
+              *order_ = nullptr, *browse_ = nullptr;
   bool refreshing_ = false;
 };
 }  // namespace workbench

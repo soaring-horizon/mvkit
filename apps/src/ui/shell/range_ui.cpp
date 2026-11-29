@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QLabel>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTabBar>
@@ -19,401 +20,318 @@
 #include <cmath>
 
 #include "ui/shell/main_window.hpp"
+#include "ui/shell/shell_state.hpp"
+#include "ui/views/image_view.hpp"
+#include "ui/widgets/basic_parameter_panel.hpp"
+#include "ui/widgets/filmstrip_widget.hpp"
 #include "ui/widgets/parameter_spin_box.hpp"
 #include "ui/widgets/parameter_grid.hpp"
 #include "operators/range_model.hpp"
 #include "ui/widgets/source_choice.hpp"
 #include "ui/views/workflow_view.hpp"
+
+#include "model/input_data.hpp"
+#include "model/workflow_ports.hpp"
+
 namespace workbench {
 namespace {
 bool matching(Algorithm a) {
   return a == Algorithm::ShapeMatch || a == Algorithm::NccMatch;
 }
-QString id() { return QUuid::createUuid().toString(QUuid::WithoutBraces); }
+
+QString id() {
+  return QUuid::createUuid().toString(QUuid::WithoutBraces);
+}
 }  // namespace
-NodeSettings MainWindow::effectiveRange() const {
-  const int i =
-      nodeContext() ? selectedStep_ : int(document_.parameters.algorithm);
-  if (i < 0) return {};
-  if (nodeContext())
-    return rangeForNode(i);
-  auto settings = document_.workbenchOverrides.value(i)
-                      ? document_.workbenchRanges.value(i)
-                      : workbenchRanges_.value(i);
-  if (settings.modelId.isEmpty() && matching(document_.parameters.algorithm)) {
-    QStringList candidates;
-    for (const auto &model : models_)
-      if (model.independent &&
-          model.algorithm == document_.parameters.algorithm)
-        candidates.append(model.id);
-    if (candidates.size() == 1)
-      settings.modelId = candidates.first();
-  }
-  return settings;
-}
-NodeSettings& MainWindow::editableRange() {
-  const int i =
-      nodeContext() ? selectedStep_ : int(document_.parameters.algorithm);
-  if (nodeContext()) {
-    document_.nodeSettings.resize(workflow_.size());
-    document_.rangeOverrides.resize(workflow_.size());
-    return document_.rangeOverrides.value(i) ? document_.nodeSettings[i]
-                                             : sharedRanges_[i];
-  }
-  document_.workbenchRanges.resize(toolSlotCount);
-  document_.workbenchOverrides.resize(toolSlotCount);
-  return document_.workbenchOverrides.value(i) ? document_.workbenchRanges[i]
-                                               : workbenchRanges_[i];
-}
-ModelResource* MainWindow::currentModel() {
-  const auto key = effectiveRange().modelId;
-  for (auto& m : models_)
-    if (m.id == key && m.independent == !nodeContext()) return &m;
-  return nullptr;
-}
-const ModelResource* MainWindow::currentModel() const {
-  const auto* model = findModel(models_, effectiveRange().modelId);
-  return model && model->independent == !nodeContext() ? model : nullptr;
-}
+
 bool MainWindow::trainingView() const {
-  return matchingTabs_ && matching(document_.parameters.algorithm) &&
-         matchingTabs_->currentIndex() == 1 &&
-         (!nodeContext() || selectedStep_ >= 0);
+  return ui_->matchingTabs && matching(session_->document.parameters.algorithm) &&
+         ui_->matchingTabs->currentIndex() == 1 &&
+         (!session_->nodeContext() || session_->selectedStep >= 0);
 }
-void MainWindow::prepareSnapshot(Document& d) const {
-  if (nodeContext() && !workflowMode_ &&
-      (selectedStep_ < 0 || selectedStep_ >= workflow_.size()))
-    throw std::runtime_error("节点已删除，请重新选择流程节点");
-  d.workflowLabels = nodeNames();
-  d.sharedNodeSettings = sharedRanges_;
-  if (d.runWorkflow) d.roi = {};
-  d.modelsRequired = true;
-  d.models = models_;
-  d.calibrationInputs={};
-  if(d.runWorkflow)for(int node=0;node<d.workflow.size();++node)if(calibrationTool(d.workflow[node].algorithm)&&d.workflow[node].algorithm!=Algorithm::MonoCalibration) {
-    const int source=workflowNodeSettings(d,node).dataA;
-    if(source<0 || source>=d.workflow.size() || !sourceTool(d.workflow[source].algorithm))continue;
-    const auto binding=d.workflow[source].options["binding"].toString();
-    if(d.calibrationInputs.contains(binding))continue;
-    QJsonArray samples;
-    for(int row=0;row<images_.size();++row)if(images_[row].checked) {
-      const auto cell=resolveSourceData(row==activeImage_?document_:images_[row].document,binding);
-      if(cell.frames.isEmpty())continue;
-      samples.append(QJsonObject{{"sampleId",images_[row].id},{"sequence",cell.sequence},
-          {"views",QJsonArray::fromStringList(cell.views)},{"files",QJsonArray::fromStringList(cell.paths)},
-          {"keys",QJsonArray::fromStringList(cell.keys)}});
-    }
-    d.calibrationInputs[binding]=samples;
-  }
-  d.coordinateFrame = d.imagePath;
-  const int a = int(d.parameters.algorithm);
-  d.activeRange = d.workbenchOverrides.value(a) ? d.workbenchRanges.value(a)
-                                                : workbenchRanges_.value(a);
-  if (!d.runWorkflow && !nodeContext())
-    d.activeRange = effectiveRange();
-  d.applyActiveRange = !d.runWorkflow;
-  QStringList ids;
-  if (d.runWorkflow) {
-    for (int i = 0; i < workflow_.size(); ++i) {
-      const auto id = workflowNodeSettings(d, i).modelId;
-      ids << id;
-      // Keep the candidate set intact: pruning an ambiguous model library to
-      // another node's selected model must not silently resolve this node.
-      if (id.isEmpty() && matching(workflow_[i].algorithm))
-        for (const auto& model : models_)
-          if (!model.independent && model.algorithm == workflow_[i].algorithm) ids << model.id;
-    }
-  } else
-    ids << d.activeRange.modelId;
-  d.models.clear();
-  for (const auto& m : models_)
-    if (ids.contains(m.id)) d.models.append(m);
-}
+
 void MainWindow::applyTrainedModels(const Result& result) {
   for (const auto& trained : result.trainedModels)
-    for (auto& m : models_)
+    for (auto& m : session_->models)
       if (m.id == trained.id) m = trained;
-  runQueue_.applyTrainedModels(result.trainedModels);
+  ui_->runQueue.applyTrainedModels(result.trainedModels);
 }
+
 void MainWindow::rangeChanged(bool modelChange) {
-  if (syncing_) return;
-  const int i =
-      nodeContext() ? selectedStep_ : int(document_.parameters.algorithm);
-  const bool overridden = nodeContext()
-                              ? document_.rangeOverrides.value(i)
-                              : document_.workbenchOverrides.value(i);
+  if (session_->syncing) return;
+  const int i = session_->nodeContext() ? session_->selectedStep
+                                        : int(session_->document.parameters.algorithm);
+  const bool overridden = session_->nodeContext() ? session_->document.rangeOverrides.value(i)
+                                                  : session_->document.workbenchOverrides.value(i);
   if (modelChange) {
-    const auto changed = effectiveRange().modelId;
+    const auto changed = session_->effectiveRange().modelId;
     auto invalidatePose = [&](NodeSettings& range, const Document* image) {
       if (range.poseSource < 0) return;
-      const auto source =
-          image && image->rangeOverrides.value(range.poseSource)
-              ? image->nodeSettings.value(range.poseSource)
-              : sharedRanges_.value(range.poseSource);
+      const auto source = image && image->rangeOverrides.value(range.poseSource)
+                              ? image->nodeSettings.value(range.poseSource)
+                              : session_->sharedRanges.value(range.poseSource);
       if (source.modelId == changed) {
-        const auto* m = findModel(models_, changed);
-        if (!m || range.referenceModelKey.isEmpty() ||
-            range.referenceModelKey != modelBuildKey(*m))
+        const auto* m = findModel(session_->models, changed);
+        if (!m || range.referenceModelKey.isEmpty() || range.referenceModelKey != modelBuildKey(*m))
           range.poseReferenceSet = false;
       }
     };
-    for (auto& range : sharedRanges_) invalidatePose(range, nullptr);
-    for (auto& image : images_)
+    for (auto& range : session_->sharedRanges)
+      invalidatePose(range, nullptr);
+    for (auto& image : session_->images)
       for (auto& range : image.document.nodeSettings)
         invalidatePose(range, &image.document);
-    for (auto& range : document_.nodeSettings)
-      invalidatePose(range, &document_);
+    for (auto& range : session_->document.nodeSettings)
+      invalidatePose(range, &session_->document);
   }
   if (modelChange || !overridden)
-    for (auto& image : images_) {
-      if (nodeContext())
+    for (auto& image : session_->images) {
+      if (session_->nodeContext())
         ++image.version;
       else
         ++image.baseVersion;
     }
-  if (!nodeContext())
-    document_.roi = effectiveRange().scope == ScopeMode::Manual
-                        ? effectiveRange().roi
-                        : Roi{};
+  if (!session_->nodeContext())
+    session_->document.roi = session_->effectiveRange().scope == ScopeMode::Manual
+                                 ? session_->effectiveRange().roi
+                                 : Roi{};
   invalidate();
   setDirty(true);
   syncNodeSettings();
   syncGeometryUi();
   updateRangeView();
   refreshProperties();
-  if (nodeContext()) refreshWorkflow();
+  if (session_->nodeContext()) refreshWorkflow();
 }
+
 void MainWindow::setReferenceImage(const QString& path, int resource) {
   EditGuard edit(*this, QStringLiteral("设置模板参考"));
-  if (runQueue_.active() || !matching(document_.parameters.algorithm)) return;
+  if (ui_->runQueue.active() || !matching(session_->document.parameters.algorithm)) return;
   guard(
       QStringLiteral("设置参考图像"),
       [&] {
-        auto reference = resource >= 0    ? images_[resource].document
-                         : path.isEmpty() ? document_
+        auto reference = resource >= 0    ? session_->images[resource].document
+                         : path.isEmpty() ? session_->document
                                           : loadImage(path);
-        if (!reference.hasImage())
-          throw std::runtime_error("请先载入参考图像");
-        auto* m = currentModel();
+        if (!reference.hasImage()) throw std::runtime_error("请先载入参考图像");
+        auto* m = session_->currentModel();
         if (!m) {
           ModelResource model;
           model.id = id();
-          model.name =
-              QStringLiteral("%1模板 %2")
-                  .arg(document_.parameters.algorithm == Algorithm::ShapeMatch
-                           ? QStringLiteral("轮廓")
-                           : QStringLiteral("灰度"))
-                  .arg(models_.size() + 1);
-          model.algorithm = document_.parameters.algorithm;
-          model.independent = !nodeContext();
-          models_.append(model);
-          editableRange().modelId = model.id;
-          m = &models_.last();
+          model.name = QStringLiteral("%1模板 %2")
+                           .arg(session_->document.parameters.algorithm == Algorithm::ShapeMatch
+                                    ? QStringLiteral("轮廓")
+                                    : QStringLiteral("灰度"))
+                           .arg(session_->models.size() + 1);
+          model.algorithm = session_->document.parameters.algorithm;
+          model.independent = !session_->nodeContext();
+          session_->models.append(model);
+          session_->editableRange().modelId = model.id;
+          m = &session_->models.last();
         }
         m->referenceImage = reference.image;
         m->artifactOnly = false;
         m->preview = reference.preview;
         m->referencePath = reference.imagePath;
-        m->trainingRoi =
-            path.isEmpty()
-                ? Roi{}
-                : Roi{RoiKind::Rectangle, QRectF(0, 0, m->preview.width() - 1,
-                                                 m->preview.height() - 1)};
+        m->trainingRoi = path.isEmpty()
+                             ? Roi{}
+                             : Roi{RoiKind::Rectangle,
+                                   QRectF(0, 0, m->preview.width() - 1, m->preview.height() - 1)};
         m->exclusions.clear();
         m->artifact.clear();
         m->artifactKey.clear();
         m->outline = {};
-        matchingTabs_->setCurrentIndex(1);
-        roiPurpose_->setCurrentIndex(0);
+        ui_->matchingTabs->setCurrentIndex(1);
+        ui_->roiPurpose->setCurrentIndex(0);
         rangeChanged(true);
       },
       true);
 }
+
 bool MainWindow::importTemplate(const QString& path) {
   EditGuard edit(*this, QStringLiteral("加载模板"));
-  if (runQueue_.active() || !matching(document_.parameters.algorithm) ||
-      (nodeContext() && selectedStep_ < 0))
+  if (ui_->runQueue.active() || !matching(session_->document.parameters.algorithm) ||
+      (session_->nodeContext() && session_->selectedStep < 0))
     return false;
   return guard(
       QStringLiteral("加载模板"),
       [&] {
-        auto model = loadTemplateFile(path, document_.parameters.algorithm);
-        model.independent = !nodeContext();
-        document_.parameters.angleStart = model.angleStart;
-        document_.parameters.angleExtent = model.angleExtent;
-        if (nodeContext()) workflow_[selectedStep_] = document_.parameters;
-        editableRange().modelId = model.id;
-        models_.append(std::move(model));
-        matchingTabs_->setCurrentIndex(0);
+        auto model = loadTemplateFile(path, session_->document.parameters.algorithm);
+        model.independent = !session_->nodeContext();
+        session_->document.parameters.angleStart = model.angleStart;
+        session_->document.parameters.angleExtent = model.angleExtent;
+        session_->document.parameters.options.remove("scaleMin");
+        session_->document.parameters.options.remove("scaleMax");
+        if (session_->nodeContext())
+          session_->workflow[session_->selectedStep] = session_->document.parameters;
+        session_->editableRange().modelId = model.id;
+        session_->models.append(std::move(model));
+        ui_->matchingTabs->setCurrentIndex(0);
         syncParameters();
         rangeChanged(true);
         log(QStringLiteral("已加载模板：") + path);
       },
       true);
 }
+
 bool MainWindow::exportTemplate(const QString& path, bool nativeModel) {
   return guard(
       QStringLiteral("保存模板"),
       [&] {
-        const auto* model = currentModel();
+        const auto* model = session_->currentModel();
         if (!model) throw std::runtime_error("请先选择有效模板");
         saveTemplateFile(*model, path, nativeModel);
         log(QStringLiteral("已保存模板：") + path);
       },
       true);
 }
+
 void MainWindow::buildRangeUi(QVBoxLayout* layout, QWidget* parent) {
-  matchingTabs_ = new QTabBar(parent);
-  matchingTabs_->setObjectName("matchingTabs");
-  matchingTabs_->addTab(QStringLiteral("查找"));
-  matchingTabs_->addTab(QStringLiteral("模板"));
-  layout->addWidget(matchingTabs_);
-  connect(matchingTabs_, &QTabBar::currentChanged, this, [this] {
-    if (syncing_) return;
-    roiPurpose_->setCurrentIndex(0);
+  ui_->matchingTabs = new QTabBar(parent);
+  ui_->matchingTabs->setObjectName("matchingTabs");
+  ui_->matchingTabs->addTab(QStringLiteral("查找"));
+  ui_->matchingTabs->addTab(QStringLiteral("模板"));
+  layout->addWidget(ui_->matchingTabs);
+  connect(ui_->matchingTabs, &QTabBar::currentChanged, this, [this] {
+    if (session_->syncing) return;
+    ui_->roiPurpose->setCurrentIndex(0);
     syncNodeSettings();
     updateRangeView();
   });
-  modelChoice_ = new QComboBox(parent);
-  modelChoice_->setObjectName("modelChoice");
-  templateFileActions_ = new QWidget(parent);
-  auto* files = new QHBoxLayout(templateFileActions_);
+  ui_->modelChoice = new QComboBox(parent);
+  ui_->modelChoice->setObjectName("modelChoice");
+  ui_->templateFileActions = new QWidget(parent);
+  auto* files = new QHBoxLayout(ui_->templateFileActions);
   files->setContentsMargins(0, 0, 0, 0);
-  loadTemplate_ =
-      new QPushButton(QStringLiteral("加载"), templateFileActions_);
-  saveTemplate_ =
-      new QPushButton(QStringLiteral("保存"), templateFileActions_);
-  loadTemplate_->setToolTip(QStringLiteral("加载模板文件，直接用于查找"));
-  saveTemplate_->setToolTip(QStringLiteral("保存当前训练产物为独立模板文件"));
-  loadTemplate_->setObjectName("loadTemplateFile");
-  saveTemplate_->setObjectName("saveTemplateFile");
-  files->addWidget(modelChoice_, 1);
-  files->addWidget(loadTemplate_);
-  files->addWidget(saveTemplate_);
-  layout->addWidget(templateFileActions_);
-  connect(loadTemplate_, &QPushButton::clicked, this, [this] {
+  ui_->loadTemplate = new QPushButton(QStringLiteral("加载"), ui_->templateFileActions);
+  ui_->saveTemplate = new QPushButton(QStringLiteral("保存"), ui_->templateFileActions);
+  ui_->loadTemplate->setToolTip(QStringLiteral("加载模板文件，直接用于查找"));
+  ui_->saveTemplate->setToolTip(QStringLiteral("保存当前训练产物为独立模板文件"));
+  ui_->loadTemplate->setObjectName("loadTemplateFile");
+  ui_->saveTemplate->setObjectName("saveTemplateFile");
+  files->addWidget(ui_->modelChoice, 1);
+  files->addWidget(ui_->loadTemplate);
+  files->addWidget(ui_->saveTemplate);
+  layout->addWidget(ui_->templateFileActions);
+  connect(ui_->loadTemplate, &QPushButton::clicked, this, [this] {
     const auto path = QFileDialog::getOpenFileName(
         this, QStringLiteral("加载匹配模板"), {},
         QStringLiteral("匹配模板 (*.mvtemplate *.mvmodel);;所有文件 (*)"));
     if (!path.isEmpty()) importTemplate(path);
   });
-  connect(saveTemplate_, &QPushButton::clicked, this, [this] {
+  connect(ui_->saveTemplate, &QPushButton::clicked, this, [this] {
     QString filter = QStringLiteral("Studio 模板 (*.mvtemplate)");
-    auto path = QFileDialog::getSaveFileName(
-        this, QStringLiteral("保存匹配模板"), {},
-        filter + QStringLiteral(";;SDK 模型 (*.mvmodel)"), &filter);
+    auto path =
+        QFileDialog::getSaveFileName(this, QStringLiteral("保存匹配模板"), {},
+                                     filter + QStringLiteral(";;SDK 模型 (*.mvmodel)"), &filter);
     if (path.isEmpty()) return;
     const auto suffix = QFileInfo(path).suffix().toLower();
-    const bool native = suffix == "mvmodel" ||
-                        (suffix != "mvtemplate" && filter.startsWith("SDK"));
-    if (QFileInfo(path).suffix().isEmpty())
-      path += native ? ".mvmodel" : ".mvtemplate";
+    const bool native = suffix == "mvmodel" || (suffix != "mvtemplate" && filter.startsWith("SDK"));
+    if (QFileInfo(path).suffix().isEmpty()) path += native ? ".mvmodel" : ".mvtemplate";
     exportTemplate(path, native);
   });
-  connect(modelChoice_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int row) {
-            EditGuard edit(*this, QStringLiteral("选择模板"));
-            editableRange().modelId = modelChoice_->itemData(row).toString();
-            rangeChanged(true);
-          });
-  rangePanel_ = new QWidget(parent);
-  rangePanel_->setObjectName("rangeBindingPanel");
-  auto* form = new RangeForm(rangePanel_);
+  connect(ui_->modelChoice, QOverload<int>::of(&QComboBox::activated), this, [this](int row) {
+    EditGuard edit(*this, QStringLiteral("选择模板"));
+    session_->editableRange().modelId = ui_->modelChoice->itemData(row).toString();
+    rangeChanged(true);
+  });
+  ui_->rangePanel = new QWidget(parent);
+  ui_->rangePanel->setObjectName("rangeBindingPanel");
+  auto* form = new RangeForm(ui_->rangePanel);
   form->setContentsMargins(0, 0, 0, 0);
   form->setVerticalSpacing(8);
   form->setSizeConstraint(QLayout::SetMinimumSize);
-  nodeInput_ = new SourceChoice(rangePanel_);
-  nodeInput_->setObjectName("nodeInputSource");
-  form->addRow(QStringLiteral("图像"), nodeInput_);
-  connect(nodeInput_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int row) {
-            if (nodeInput_->itemData(row).toInt() < 0) selectWorkflowInput(selectedStep_, nodeInput_->itemData(row).toInt());
-            else bindNamedInput(selectedStep_, "Image", nodeInput_->itemData(row).toInt(), nodeInput_->itemData(row, Qt::UserRole+1).toString());
-          });
-  nodeScope_ = new QComboBox(rangePanel_);
-  nodeScope_->setObjectName("nodeScope");
-  form->addRow(QStringLiteral("作用范围"), nodeScope_);
-  nodeScope_->setToolTip(QStringLiteral(
-      "沿用输入定义域，或使用手绘范围/上游区域；不会隐式恢复整图"));
-  connect(nodeScope_, QOverload<int>::of(&QComboBox::activated), this,
+  ui_->nodeInput = new SourceChoice(ui_->rangePanel);
+  ui_->nodeInput->setObjectName("nodeInputSource");
+  form->addRow(QStringLiteral("图像"), ui_->nodeInput);
+  connect(ui_->nodeInput, QOverload<int>::of(&QComboBox::activated), this, [this](int row) {
+    if (ui_->nodeInput->itemData(row).toInt() < 0)
+      selectWorkflowInput(session_->selectedStep, ui_->nodeInput->itemData(row).toInt());
+    else
+      bindNamedInput(session_->selectedStep, "Image", ui_->nodeInput->itemData(row).toInt(),
+                     ui_->nodeInput->itemData(row, Qt::UserRole + 1).toString());
+  });
+  ui_->nodeScope = new QComboBox(ui_->rangePanel);
+  ui_->nodeScope->setObjectName("nodeScope");
+  form->addRow(QStringLiteral("作用范围"), ui_->nodeScope);
+  ui_->nodeScope->setToolTip(
+      QStringLiteral("沿用输入定义域，或使用手绘范围/上游区域；不会隐式恢复整图"));
+  connect(ui_->nodeScope, QOverload<int>::of(&QComboBox::activated), this,
           &MainWindow::changeNodeScope);
-  regionInput_ = new SourceChoice(rangePanel_);
-  regionInput_->setObjectName("regionInputSource");
-  form->addRow(QStringLiteral("区域来源"), regionInput_);
-  connect(regionInput_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int row) {
-            EditGuard edit(*this, QStringLiteral("选择区域来源"));
-            if (nodeContext() && selectedStep_ >= 0 && regionInput_->itemData(row).toInt() >= 0) {
-              bindNamedInput(selectedStep_, "Region", regionInput_->itemData(row).toInt(), regionInput_->itemData(row, Qt::UserRole+1).toString()); return;
-            }
-            editableRange().regionSource =
-                regionInput_->itemData(row).toInt();
-            rangeChanged();
-          });
-  positionMode_ = new QComboBox(rangePanel_);
-  positionMode_->setObjectName("rangePositionMode");
-  positionMode_->addItems(
-      {QStringLiteral("固定位置"), QStringLiteral("跟随定位")});
-  form->addRow(QStringLiteral("位置"), positionMode_);
-  connect(positionMode_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int row) {
-            EditGuard edit(*this, QStringLiteral("选择定位来源"));
-            auto& s = editableRange();
-            s.poseSource = row ? -2 : -1;
-            s.inputs.remove("Match");
-            s.poseReferenceSet = false;
-            rangeChanged();
-          });
-  poseInput_ = new SourceChoice(rangePanel_);
-  poseInput_->setObjectName("rangePoseSource");
-  form->addRow(QStringLiteral("定位来源"), poseInput_);
-  connect(poseInput_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int row) {
-            EditGuard edit(*this, QStringLiteral("选择定位来源"));
-            if (nodeContext() && selectedStep_ >= 0 && poseInput_->itemData(row).toInt() >= 0) {
-              bindNamedInput(selectedStep_, "Match", poseInput_->itemData(row).toInt(), poseInput_->itemData(row, Qt::UserRole+1).toString()); return;
-            }
-            auto& s = editableRange();
-            s.poseSource = poseInput_->itemData(row).toInt();
-            s.poseReferenceSet = false;
-            rangeChanged();
-          });
-  poseIteration_ = new QComboBox(rangePanel_);
-  poseIteration_->setObjectName("poseIterationMode");
-  poseIteration_->addItems(
-      {QStringLiteral("指定实例"), QStringLiteral("逐个匹配目标")});
-  form->addRow(QStringLiteral("处理方式"), poseIteration_);
-  connect(poseIteration_, QOverload<int>::of(&QComboBox::activated), this,
-          [this](int index) {
-            if (syncing_ || runQueue_.active()) return;
-            EditGuard edit(*this, QStringLiteral("修改定位迭代方式"));
-            editableRange().iteratePose = index == 1;
-            rangeChanged();
-          });
-  poseInstance_ = new ParameterSpinBox(rangePanel_);
-  poseInstance_->setObjectName("poseInstance");
-  poseInstance_->setRange(1, 100);
-  form->addRow(QStringLiteral("定位实例"), poseInstance_);
-  connect(poseInstance_, QOverload<int>::of(&QSpinBox::valueChanged), this,
-          [this](int value) {
-            if (!syncing_) {
-              EditGuard edit(*this, QStringLiteral("修改定位实例"));
-              auto& s = editableRange();
-              s.poseInstance = value - 1;
-              s.poseReferenceSet = false;
-              rangeChanged();
-            }
-          });
-  referencePose_ =
-      new QPushButton(QStringLiteral("使用当前定位作为参考"), rangePanel_);
-  referencePose_->setObjectName("setReferencePose");
-  form->addRow(referencePose_);
-  connect(referencePose_, &QPushButton::clicked, this, [this] {
+  ui_->regionInput = new SourceChoice(ui_->rangePanel);
+  ui_->regionInput->setObjectName("regionInputSource");
+  form->addRow(QStringLiteral("区域来源"), ui_->regionInput);
+  connect(ui_->regionInput, QOverload<int>::of(&QComboBox::activated), this, [this](int row) {
+    EditGuard edit(*this, QStringLiteral("选择区域来源"));
+    if (session_->nodeContext() && session_->selectedStep >= 0 &&
+        ui_->regionInput->itemData(row).toInt() >= 0) {
+      bindNamedInput(session_->selectedStep, "Region", ui_->regionInput->itemData(row).toInt(),
+                     ui_->regionInput->itemData(row, Qt::UserRole + 1).toString());
+      return;
+    }
+    session_->editableRange().regionSource = ui_->regionInput->itemData(row).toInt();
+    rangeChanged();
+  });
+  ui_->positionMode = new QComboBox(ui_->rangePanel);
+  ui_->positionMode->setObjectName("rangePositionMode");
+  ui_->positionMode->addItems({QStringLiteral("固定位置"), QStringLiteral("跟随定位")});
+  form->addRow(QStringLiteral("位置"), ui_->positionMode);
+  connect(ui_->positionMode, QOverload<int>::of(&QComboBox::activated), this, [this](int row) {
+    EditGuard edit(*this, QStringLiteral("选择定位来源"));
+    auto& s = session_->editableRange();
+    s.poseSource = row ? -2 : -1;
+    s.inputs.remove("Match");
+    s.poseReferenceSet = false;
+    rangeChanged();
+  });
+  ui_->poseInput = new SourceChoice(ui_->rangePanel);
+  ui_->poseInput->setObjectName("rangePoseSource");
+  form->addRow(QStringLiteral("定位来源"), ui_->poseInput);
+  connect(ui_->poseInput, QOverload<int>::of(&QComboBox::activated), this, [this](int row) {
+    EditGuard edit(*this, QStringLiteral("选择定位来源"));
+    if (session_->nodeContext() && session_->selectedStep >= 0 &&
+        ui_->poseInput->itemData(row).toInt() >= 0) {
+      bindNamedInput(session_->selectedStep, "Match", ui_->poseInput->itemData(row).toInt(),
+                     ui_->poseInput->itemData(row, Qt::UserRole + 1).toString());
+      return;
+    }
+    auto& s = session_->editableRange();
+    s.poseSource = ui_->poseInput->itemData(row).toInt();
+    s.poseReferenceSet = false;
+    rangeChanged();
+  });
+  ui_->poseIteration = new QComboBox(ui_->rangePanel);
+  ui_->poseIteration->setObjectName("poseIterationMode");
+  ui_->poseIteration->addItems({QStringLiteral("指定实例"), QStringLiteral("逐个匹配目标")});
+  form->addRow(QStringLiteral("处理方式"), ui_->poseIteration);
+  connect(ui_->poseIteration, QOverload<int>::of(&QComboBox::activated), this, [this](int index) {
+    if (session_->syncing || ui_->runQueue.active()) return;
+    EditGuard edit(*this, QStringLiteral("修改定位迭代方式"));
+    session_->editableRange().iteratePose = index == 1;
+    rangeChanged();
+  });
+  ui_->poseInstance = new ParameterSpinBox(ui_->rangePanel);
+  ui_->poseInstance->setObjectName("poseInstance");
+  ui_->poseInstance->setRange(1, 100);
+  form->addRow(QStringLiteral("定位实例"), ui_->poseInstance);
+  connect(ui_->poseInstance, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int value) {
+    if (!session_->syncing) {
+      EditGuard edit(*this, QStringLiteral("修改定位实例"));
+      auto& s = session_->editableRange();
+      s.poseInstance = value - 1;
+      s.poseReferenceSet = false;
+      rangeChanged();
+    }
+  });
+  ui_->referencePose = new QPushButton(QStringLiteral("使用当前定位作为参考"), ui_->rangePanel);
+  ui_->referencePose->setObjectName("setReferencePose");
+  form->addRow(ui_->referencePose);
+  connect(ui_->referencePose, &QPushButton::clicked, this, [this] {
     EditGuard edit(*this, QStringLiteral("设置定位参考"));
-    const auto s = effectiveRange();
-    const auto& flow = images_[activeImage_].workflowResult;
-    if (images_[activeImage_].workflowResultVersion !=
-        images_[activeImage_].version)
+    const auto s = session_->effectiveRange();
+    const auto& flow = session_->images[session_->activeImage].workflowResult;
+    if (session_->images[session_->activeImage].workflowResultVersion !=
+        session_->images[session_->activeImage].version)
       return;
     if (s.poseSource < 0 || s.poseSource >= flow.nodeOutputs.size() ||
         s.poseInstance >= flow.nodeOutputs[s.poseSource].objects.size()) {
@@ -422,165 +340,196 @@ void MainWindow::buildRangeUi(QVBoxLayout* layout, QWidget* parent) {
       return;
     }
     const auto pose = flow.nodeOutputs[s.poseSource].objects[s.poseInstance];
-    auto& setting = editableRange();
+    auto& setting = session_->editableRange();
     setting.referencePosition = pose.center;
     setting.referenceAngle = pose.angle;
+    setting.referenceScale = pose.values.value("scale", 1.);
     setting.poseReferenceSet = true;
-    setting.referenceSize = document_.preview.size();
-    if (!s.referencePixelKey.isEmpty() &&
-        s.referencePixelKey != document_.pixelKey) {
+    setting.referenceSize = session_->document.preview.size();
+    if (!s.referencePixelKey.isEmpty() && s.referencePixelKey != session_->document.pixelKey) {
       setting.roi = {};
       setting.exclusions.clear();
       setting.scope = ScopeMode::Manual;
     }
-    setting.referencePixelKey = document_.pixelKey;
+    setting.referencePixelKey = session_->document.pixelKey;
     setting.referenceModelKey = flow.nodeOutputs[s.poseSource].modelKey;
     rangeChanged();
   });
-  layout->insertWidget(1, rangePanel_);
-  rangeOverride_ = new QCheckBox(QStringLiteral("此图独立设置"), parent);
-  rangeOverride_->setObjectName("rangeOverride");
-  restoreRange_ = new QPushButton(QStringLiteral("恢复节点共用范围"), parent);
-  restoreRange_->setObjectName("restoreSharedRange");
+  layout->insertWidget(1, ui_->rangePanel);
+  ui_->rangeOverride = new QCheckBox(QStringLiteral("此图独立设置"), parent);
+  ui_->rangeOverride->setObjectName("rangeOverride");
+  ui_->restoreRange = new QPushButton(QStringLiteral("恢复节点共用范围"), parent);
+  ui_->restoreRange->setObjectName("restoreSharedRange");
   auto* ownership = new QHBoxLayout;
-  ownership->addWidget(rangeOverride_);
-  ownership->addWidget(restoreRange_, 1);
+  ownership->addWidget(ui_->rangeOverride);
+  ownership->addWidget(ui_->restoreRange, 1);
   layout->addLayout(ownership);
-  connect(rangeOverride_, &QCheckBox::toggled, this, [this](bool enabled) {
-    if (syncing_) return;
+  connect(ui_->rangeOverride, &QCheckBox::toggled, this, [this](bool enabled) {
+    if (session_->syncing) return;
     EditGuard edit(*this, QStringLiteral("切换范围归属"));
-    const auto current = effectiveRange();
-    const int i =
-        nodeContext() ? selectedStep_ : int(document_.parameters.algorithm);
-    if (nodeContext()) {
-      document_.nodeSettings.resize(workflow_.size());
-      document_.rangeOverrides.resize(workflow_.size());
-      document_.rangeOverrides[i] = enabled;
-      if (enabled) document_.nodeSettings[i] = current;
+    const auto current = session_->effectiveRange();
+    const int i = session_->nodeContext() ? session_->selectedStep
+                                          : int(session_->document.parameters.algorithm);
+    if (session_->nodeContext()) {
+      session_->document.nodeSettings.resize(session_->workflow.size());
+      session_->document.rangeOverrides.resize(session_->workflow.size());
+      session_->document.rangeOverrides[i] = enabled;
+      if (enabled) session_->document.nodeSettings[i] = current;
     } else {
-      document_.workbenchRanges.resize(toolSlotCount);
-      document_.workbenchOverrides.resize(toolSlotCount);
-      document_.workbenchOverrides[i] = enabled;
-      if (enabled) document_.workbenchRanges[i] = current;
+      session_->document.workbenchRanges.resize(toolSlotCount);
+      session_->document.workbenchOverrides.resize(toolSlotCount);
+      session_->document.workbenchOverrides[i] = enabled;
+      if (enabled) session_->document.workbenchRanges[i] = current;
     }
     rangeChanged();
   });
-  connect(restoreRange_, &QPushButton::clicked, this,
-          [this] { rangeOverride_->setChecked(false); });
-  templatePanel_ = new QWidget(parent);
-  templatePanel_->setObjectName("modelTrainingPanel");
-  auto* training = new QVBoxLayout(templatePanel_);
+  connect(ui_->restoreRange, &QPushButton::clicked, this, [this] {
+    ui_->rangeOverride->setChecked(false);
+  });
+  ui_->templatePanel = new QWidget(parent);
+  ui_->templatePanel->setObjectName("modelTrainingPanel");
+  auto* training = new QVBoxLayout(ui_->templatePanel);
   training->setContentsMargins(0, 0, 0, 0);
   training->setSpacing(8);
   training->setAlignment(Qt::AlignTop);
   training->setSizeConstraint(QLayout::SetMinimumSize);
-  referenceInfo_ = new QLabel(templatePanel_);
-  referenceInfo_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-  training->addWidget(referenceInfo_);
-  referenceChoice_ = new QComboBox(templatePanel_);
-  referenceChoice_->setObjectName("referenceImageChoice");
-  training->addWidget(referenceChoice_);
-  auto* useCurrent =
-      new QPushButton(QStringLiteral("使用所选图像作为参考"), templatePanel_);
+  ui_->referenceInfo = new QLabel(ui_->templatePanel);
+  ui_->referenceInfo->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  training->addWidget(ui_->referenceInfo);
+  ui_->referenceChoice = new QComboBox(ui_->templatePanel);
+  ui_->referenceChoice->setObjectName("referenceImageChoice");
+  training->addWidget(ui_->referenceChoice);
+  auto* useCurrent = new QPushButton(QStringLiteral("使用所选图像作为参考"), ui_->templatePanel);
   useCurrent->setObjectName("useCurrentReference");
   training->addWidget(useCurrent);
   connect(useCurrent, &QPushButton::clicked, this, [this] {
-    int index = referenceChoice_->currentData().toInt();
-    if (index >= 0 && index < images_.size()) setReferenceImage({}, index);
+    int index = ui_->referenceChoice->currentData().toInt();
+    if (index >= 0 && index < session_->images.size()) setReferenceImage({}, index);
   });
-  auto* import =
-      new QPushButton(QStringLiteral("导入参考图像…"), templatePanel_);
+  auto* import = new QPushButton(QStringLiteral("导入参考图像…"), ui_->templatePanel);
   import->setObjectName("importReference");
   training->addWidget(import);
   connect(import, &QPushButton::clicked, this, [this] {
-    const auto path = QFileDialog::getOpenFileName(
-        this, QStringLiteral("导入参考图像"), {},
-        QStringLiteral("图像 (*.png *.jpg *.bmp *.tif *.tiff)"));
+    const auto path =
+        QFileDialog::getOpenFileName(this, QStringLiteral("导入参考图像"), {},
+                                     QStringLiteral("图像 (*.png *.jpg *.bmp *.tif *.tiff)"));
     if (!path.isEmpty()) setReferenceImage(path);
   });
-  auto* anglePanel = new ParameterGrid(templatePanel_);
-  buildStart_ = new ParameterDoubleSpinBox(anglePanel);
-  buildExtent_ = new ParameterDoubleSpinBox(anglePanel);
-  buildStart_->setObjectName("modelBuildStart");
-  buildExtent_->setObjectName("modelBuildExtent");
-  buildStart_->setRange(-180, 180);
-  buildExtent_->setRange(0, 360);
-  for (auto* box : {buildStart_, buildExtent_}) {
+  auto* trainingParameters = ui_->trainingParameters = new ParameterGrid(ui_->templatePanel);
+  ui_->shapeMode = new QComboBox(trainingParameters);
+  ui_->shapeMode->setObjectName("shapeScaleMode");
+  ui_->shapeMode->addItems({QStringLiteral("固定尺寸"), QStringLiteral("等比例缩放")});
+  ui_->buildStart = new ParameterDoubleSpinBox(trainingParameters);
+  ui_->buildExtent = new ParameterDoubleSpinBox(trainingParameters);
+  ui_->buildScaleMin = new ParameterDoubleSpinBox(trainingParameters);
+  ui_->buildScaleMax = new ParameterDoubleSpinBox(trainingParameters);
+  ui_->buildStart->setObjectName("modelBuildStart");
+  ui_->buildExtent->setObjectName("modelBuildExtent");
+  ui_->buildStart->setRange(-180, 180);
+  ui_->buildExtent->setRange(0, 360);
+  for (auto* box : {ui_->buildStart, ui_->buildExtent}) {
     box->setDecimals(1);
     box->setKeyboardTracking(false);
     box->setButtonSymbols(QAbstractSpinBox::NoButtons);
   }
-  anglePanel->addField(QStringLiteral("训练起始角度 / °"), buildStart_);
-  anglePanel->addField(QStringLiteral("训练角度范围 / °"), buildExtent_);
-  training->addWidget(anglePanel);
+  ui_->buildScaleMin->setObjectName("modelBuildScaleMin");
+  ui_->buildScaleMax->setObjectName("modelBuildScaleMax");
+  for (auto* box : {ui_->buildScaleMin, ui_->buildScaleMax}) {
+    box->setDecimals(4);
+    box->setRange(.0001, 1e6);
+    box->setSingleStep(.01);
+    box->setKeyboardTracking(false);
+    box->setButtonSymbols(QAbstractSpinBox::NoButtons);
+  }
+  trainingParameters->addField(QStringLiteral("尺寸模式"), ui_->shapeMode);
+  trainingParameters->addField(QStringLiteral("训练起始角度 / °"), ui_->buildStart);
+  trainingParameters->addField(QStringLiteral("训练角度范围 / °"), ui_->buildExtent);
+  trainingParameters->addField(QStringLiteral("训练最小比例"), ui_->buildScaleMin);
+  trainingParameters->addField(QStringLiteral("训练最大比例"), ui_->buildScaleMax);
+  training->addWidget(trainingParameters);
   auto changeBuild = [this] {
-    if (syncing_) return;
+    if (session_->syncing) return;
     EditGuard edit(*this, QStringLiteral("修改模板"));
-    if (auto* m = currentModel()) {
-      m->angleStart = buildStart_->value();
-      m->angleExtent = buildExtent_->value();
+    if (auto* m = session_->currentModel()) {
+      m->angleStart = ui_->buildStart->value();
+      m->angleExtent = ui_->buildExtent->value();
+      const bool scaled = ui_->shapeMode->currentIndex() == 1;
+      if (scaled != m->scaled) {
+        m->scaleMin = scaled ? .9 : 1.;
+        m->scaleMax = scaled ? 1.1 : 1.;
+      } else if (scaled && (sender() == ui_->buildScaleMin || sender() == ui_->buildScaleMax)) {
+        const bool changedMinimum = sender() == ui_->buildScaleMin;
+        if (changedMinimum)
+          m->scaleMin = ui_->buildScaleMin->value();
+        else
+          m->scaleMax = ui_->buildScaleMax->value();
+      }
+      m->scaled = scaled;
       m->artifact.clear();
       m->artifactKey.clear();
+      m->outline = {};
       rangeChanged(true);
     }
   };
-  connect(buildStart_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-          this, changeBuild);
-  connect(buildExtent_, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
-          this, changeBuild);
-  auto* rebuild = new QPushButton(QStringLiteral("重建模型"), templatePanel_);
+  connect(ui_->buildStart, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, changeBuild);
+  connect(ui_->buildExtent, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+          changeBuild);
+  connect(ui_->shapeMode, QOverload<int>::of(&QComboBox::currentIndexChanged), this, changeBuild);
+  connect(ui_->buildScaleMin, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+          changeBuild);
+  connect(ui_->buildScaleMax, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
+          changeBuild);
+  auto* rebuild = new QPushButton(QStringLiteral("重建模型"), ui_->templatePanel);
   rebuild->setObjectName("rebuildModel");
   training->addWidget(rebuild);
   connect(rebuild, &QPushButton::clicked, this, [this] {
     EditGuard edit(*this, QStringLiteral("修改模板"));
-    if (auto* m = currentModel()) {
+    if (auto* m = session_->currentModel()) {
       m->artifact.clear();
       m->artifactKey.clear();
       rangeChanged(true);
     }
   });
-  modelStatus_ = new QLabel(templatePanel_);
-  modelStatus_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-  training->addWidget(modelStatus_);
-  layout->addWidget(templatePanel_);
-  rangeEditPanel_ = new QWidget(parent);
-  auto* editing = new QVBoxLayout(rangeEditPanel_);
+  ui_->modelStatus = new QLabel(ui_->templatePanel);
+  ui_->modelStatus->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+  training->addWidget(ui_->modelStatus);
+  layout->addWidget(ui_->templatePanel);
+  ui_->rangeEditPanel = new QWidget(parent);
+  auto* editing = new QVBoxLayout(ui_->rangeEditPanel);
   editing->setContentsMargins(0, 0, 0, 0);
   editing->setAlignment(Qt::AlignTop);
   editing->setSizeConstraint(QLayout::SetMinimumSize);
-  roiPurpose_ = new QComboBox(rangeEditPanel_);
-  roiPurpose_->setObjectName("roiPurpose");
-  connect(roiPurpose_, QOverload<int>::of(&QComboBox::activated), this,
-          [this] {
-            syncNodeSettings();
-            updateRangeView();
-          });
+  ui_->roiPurpose = new QComboBox(ui_->rangeEditPanel);
+  ui_->roiPurpose->setObjectName("roiPurpose");
+  connect(ui_->roiPurpose, QOverload<int>::of(&QComboBox::activated), this, [this] {
+    syncNodeSettings();
+    updateRangeView();
+  });
   auto* buttons = new QHBoxLayout;
-  buttons->addWidget(roiPurpose_, 1);
-  editRange_ = new QPushButton(QStringLiteral("编辑范围"), rangeEditPanel_);
-  clearRange_ = new QPushButton(QStringLiteral("清除"), rangeEditPanel_);
-  buttons->addWidget(editRange_);
-  buttons->addWidget(clearRange_);
+  buttons->addWidget(ui_->roiPurpose, 1);
+  ui_->editRange = new QPushButton(QStringLiteral("编辑范围"), ui_->rangeEditPanel);
+  ui_->clearRange = new QPushButton(QStringLiteral("清除"), ui_->rangeEditPanel);
+  buttons->addWidget(ui_->editRange);
+  buttons->addWidget(ui_->clearRange);
   editing->addLayout(buttons);
-  connect(editRange_, &QPushButton::clicked, this, [this] {
+  connect(ui_->editRange, &QPushButton::clicked, this, [this] {
     (activeImageView())->setTool(ImageView::Tool::Rectangle);
   });
-  connect(clearRange_, &QPushButton::clicked, this,
-          [this] { applyDocumentRoi({}); });
-  addExclusion_ =
-      new QPushButton(QStringLiteral("添加排除范围"), rangeEditPanel_);
-  addExclusion_->setObjectName("addExclusion");
-  removeExclusion_ =
-      new QPushButton(QStringLiteral("移除当前排除范围"), rangeEditPanel_);
+  connect(ui_->clearRange, &QPushButton::clicked, this, [this] {
+    applyDocumentRoi({});
+  });
+  ui_->addExclusion = new QPushButton(QStringLiteral("添加排除范围"), ui_->rangeEditPanel);
+  ui_->addExclusion->setObjectName("addExclusion");
+  ui_->removeExclusion = new QPushButton(QStringLiteral("移除当前排除范围"), ui_->rangeEditPanel);
   auto* exclusions = new QHBoxLayout;
-  exclusions->addWidget(addExclusion_);
-  exclusions->addWidget(removeExclusion_);
+  exclusions->addWidget(ui_->addExclusion);
+  exclusions->addWidget(ui_->removeExclusion);
   editing->addLayout(exclusions);
-  connect(addExclusion_, &QPushButton::clicked, this, [this] {
+  connect(ui_->addExclusion, &QPushButton::clicked, this, [this] {
     EditGuard edit(*this, QStringLiteral("修改排除范围"));
-    auto* m = trainingView() ? currentModel() : nullptr;
+    auto* m = trainingView() ? session_->currentModel() : nullptr;
     if (trainingView() && !m) return;
-    auto& list = m ? m->exclusions : editableRange().exclusions;
+    auto& list = m ? m->exclusions : session_->editableRange().exclusions;
     if (list.size() >= 16) return;
     list.append({});
     if (m) {
@@ -588,82 +537,83 @@ void MainWindow::buildRangeUi(QVBoxLayout* layout, QWidget* parent) {
       m->artifactKey.clear();
     }
     syncNodeSettings();
-    roiPurpose_->setCurrentIndex(list.size());
+    ui_->roiPurpose->setCurrentIndex(list.size());
     rangeChanged(m != nullptr);
   });
-  connect(removeExclusion_, &QPushButton::clicked, this, [this] {
-    int i = roiPurpose_->currentIndex() - 1;
+  connect(ui_->removeExclusion, &QPushButton::clicked, this, [this] {
+    int i = ui_->roiPurpose->currentIndex() - 1;
     if (i < 0) return;
     EditGuard edit(*this, QStringLiteral("修改排除范围"));
-    auto* m = trainingView() ? currentModel() : nullptr;
-    auto& list = m ? m->exclusions : editableRange().exclusions;
+    auto* m = trainingView() ? session_->currentModel() : nullptr;
+    auto& list = m ? m->exclusions : session_->editableRange().exclusions;
     if (i >= list.size()) return;
     list.remove(i);
     if (m) {
       m->artifact.clear();
       m->artifactKey.clear();
     }
-    roiPurpose_->setCurrentIndex(0);
+    ui_->roiPurpose->setCurrentIndex(0);
     rangeChanged(m != nullptr);
   });
-  roiInfo_ = new QLabel(rangeEditPanel_);
-  roiInfo_->setObjectName("roiInfo");
-  roiInfo_->setWordWrap(true);
-  editing->addWidget(roiInfo_);
-  auto* geometry = new ParameterGrid(rangeEditPanel_);
-  roiAngle_ = new ParameterDoubleSpinBox(geometry);
-  roiAngle_->setObjectName("roiAngleDegrees");
-  roiAngle_->setRange(-180, 180);
-  roiAngle_->setDecimals(2);
-  roiAngle_->setKeyboardTracking(false);
-  geometry->addField(QStringLiteral("ROI 角度 / °"), roiAngle_);
-  roiInner_ = new ParameterDoubleSpinBox(geometry);
-  roiInner_->setObjectName("roiInnerRadius");
-  roiInner_->setRange(.01, 1e6);
-  roiInner_->setDecimals(2);
-  roiInner_->setKeyboardTracking(false);
-  geometry->addField(QStringLiteral("环形内半径 / px"), roiInner_);
+  ui_->roiInfo = new QLabel(ui_->rangeEditPanel);
+  ui_->roiInfo->setObjectName("roiInfo");
+  ui_->roiInfo->setWordWrap(true);
+  editing->addWidget(ui_->roiInfo);
+  auto* geometry = new ParameterGrid(ui_->rangeEditPanel);
+  ui_->roiAngle = new ParameterDoubleSpinBox(geometry);
+  ui_->roiAngle->setObjectName("roiAngleDegrees");
+  ui_->roiAngle->setRange(-180, 180);
+  ui_->roiAngle->setDecimals(2);
+  ui_->roiAngle->setKeyboardTracking(false);
+  geometry->addField(QStringLiteral("ROI 角度 / °"), ui_->roiAngle);
+  ui_->roiInner = new ParameterDoubleSpinBox(geometry);
+  ui_->roiInner->setObjectName("roiInnerRadius");
+  ui_->roiInner->setRange(.01, 1e6);
+  ui_->roiInner->setDecimals(2);
+  ui_->roiInner->setKeyboardTracking(false);
+  geometry->addField(QStringLiteral("环形内半径 / px"), ui_->roiInner);
   editing->addWidget(geometry);
-  for (auto* field : {roiAngle_, roiInner_})
+  for (auto* field : {ui_->roiAngle, ui_->roiInner})
     connect(field, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this,
             [this, field](double value) {
-              if (syncing_ || runQueue_.active() ||
+              if (session_->syncing || ui_->runQueue.active() ||
                   !activeImageView()->roiEditingEnabled())
                 return;
               auto roi = currentNodeRoi();
-              if (field == roiAngle_)
+              if (field == ui_->roiAngle)
                 roi.angle = value;
               else
-                roi.innerRatio =
-                    std::clamp(value / (roi.bounds.width() / 2), .01, .99);
+                roi.innerRatio = std::clamp(value / (roi.bounds.width() / 2), .01, .99);
               applyDocumentRoi(roi);
             });
-  layout->addWidget(rangeEditPanel_);
+  layout->addWidget(ui_->rangeEditPanel);
   for (auto* button : parent->findChildren<QPushButton*>())
     button->setMinimumHeight(30);
   for (auto* field : parent->findChildren<QComboBox*>())
     field->setMinimumHeight(30);
-  for (auto* field : templatePanel_->findChildren<QDoubleSpinBox*>())
+  for (auto* field : ui_->templatePanel->findChildren<QDoubleSpinBox*>())
     field->setMinimumHeight(30);
 }
+
 Roi MainWindow::currentNodeRoi() const {
-  const int role = roiPurpose_ ? roiPurpose_->currentIndex() : 0;
+  const int role = ui_->roiPurpose ? ui_->roiPurpose->currentIndex() : 0;
   if (trainingView()) {
-    const auto* m = currentModel();
+    const auto* m = session_->currentModel();
     if (!m) return {};
     return role > 0 ? m->exclusions.value(role - 1) : m->trainingRoi;
   }
-  const auto s = effectiveRange();
-  return role > 0                       ? s.exclusions.value(role - 1)
-         : s.scope == ScopeMode::Manual ? s.roi
-                                        : Roi{};
+  const auto s = session_->effectiveRange();
+  return role > 0 ? s.exclusions.value(role - 1) : s.scope == ScopeMode::Manual ? s.roi : Roi{};
 }
+
 void MainWindow::applyDocumentRoi(const Roi& roi) {
   EditGuard edit(*this, QStringLiteral("修改 ROI"));
-  if (runQueue_.active() || viewPinnedElsewhere() || (nodeContext() && selectedStep_ < 0)) return;
-  const int role = roiPurpose_->currentIndex();
+  if (ui_->runQueue.active() || viewPinnedElsewhere() ||
+      (session_->nodeContext() && session_->selectedStep < 0))
+    return;
+  const int role = ui_->roiPurpose->currentIndex();
   if (trainingView()) {
-    auto* m = currentModel();
+    auto* m = session_->currentModel();
     if (!m) return;
     if (role > 0 && role <= m->exclusions.size())
       m->exclusions[role - 1] = roi;
@@ -673,295 +623,324 @@ void MainWindow::applyDocumentRoi(const Roi& roi) {
     m->artifactKey.clear();
     rangeChanged(true);
   } else {
-    auto& s = editableRange();
+    auto& s = session_->editableRange();
     if (role > 0 && role <= s.exclusions.size())
       s.exclusions[role - 1] = roi;
     else if (role == 0) {
       s.roi = roi;
-      s.scope =
-          roi.kind == RoiKind::None ? ScopeMode::Full : ScopeMode::Manual;
+      s.scope = roi.kind == RoiKind::None ? ScopeMode::Full : ScopeMode::Manual;
       s.regionSource = -1;
     }
-    s.referenceSize = document_.preview.size();
+    s.referenceSize = session_->document.preview.size();
     rangeChanged();
   }
 }
+
 void MainWindow::changeNodeScope(int row) {
-  if (syncing_ || runQueue_.active()) return;
+  if (session_->syncing || ui_->runQueue.active()) return;
   EditGuard edit(*this, QStringLiteral("修改作用范围"));
-  auto& s = editableRange();
-  const int value = nodeScope_->itemData(row).toInt();
+  auto& s = session_->editableRange();
+  const int value = ui_->nodeScope->itemData(row).toInt();
   s.scope = static_cast<ScopeMode>(value);
   if (s.scope != ScopeMode::Region) s.regionSource = -1;
-  if (s.scope == ScopeMode::Manual)
-    s.referenceSize = document_.preview.size();
+  if (s.scope == ScopeMode::Manual) s.referenceSize = session_->document.preview.size();
   rangeChanged();
 }
+
 void MainWindow::syncNodeSettings() {
-  if (!roiPurpose_) return;
-  document_.sharedNodeSettings = sharedRanges_;
-  document_.models = models_;
-  const bool prior = syncing_;
-  syncing_ = true;
-  const bool valid = document_.hasImage() &&
-                     (!nodeContext() ||
-                      selectedStep_ >= 0 && selectedStep_ < workflow_.size());
-  const bool geometry =
-      valid &&
-      (sourceTool(document_.parameters.algorithm) || dataTool(document_.parameters.algorithm) ||
-       document_.parameters.algorithm == Algorithm::StereoRectify ||
-       document_.parameters.algorithm == Algorithm::StructuredDecode) &&
-      document_.parameters.algorithm != Algorithm::CloudSelect && nodeContext();
-  const bool match = valid && matching(document_.parameters.algorithm);
-  const bool train = match && trainingView();
-  matchingTabs_->setVisible(match);
-  modelChoice_->setVisible(match);
-  rangePanel_->setVisible(valid && !train && !geometry);
-  templatePanel_->setVisible(train);
-  templateFileActions_->setVisible(valid && match);
-  loadTemplate_->setEnabled(!runQueue_.active());
-  rangeEditPanel_->setVisible(valid && !geometry);
-  rangeOverride_->setVisible(valid && !train && !geometry);
-  restoreRange_->setVisible(valid && !train && !geometry);
-  if (parameterPages_) parameterPages_->setVisible(!train);
-  QSignalBlocker a(nodeScope_), b(regionInput_), c(positionMode_),
-      d(poseInput_), e(poseInstance_), f(rangeOverride_), g(modelChoice_),
-      h(buildStart_), j(buildExtent_), k(roiPurpose_);
-  if (!valid) {
-    auto* view = activeImageView();
-    view->setRoiEditingEnabled(false);
-    if (!viewPinnedElsewhere()) {
-      view->setRoi({});
-      view->setRangeOverlay({});
-    }
-    syncing_ = prior;
-    return;
-  }
-  const auto s = effectiveRange();
-  modelChoice_->clear();
-  modelChoice_->addItem(QStringLiteral("模型 · 未选择"), QString());
-  for (const auto& m : models_)
-    if (m.algorithm == document_.parameters.algorithm &&
-        m.independent == !nodeContext())
-      modelChoice_->addItem(QStringLiteral("模型 · ") + m.name, m.id);
-  showSourceSelection(modelChoice_, s.modelId, QString());
-  const auto* model = currentModel();
-  saveTemplate_->setEnabled(model && !model->artifact.isEmpty() &&
-                            model->artifactKey == modelBuildKey(*model) &&
-                            !runQueue_.active());
+  if (!ui_->roiPurpose) return;
+  session_->document.sharedNodeSettings = session_->sharedRanges;
+  session_->document.models = session_->models;
   {
-    QSignalBlocker refBlock(referenceChoice_);
-    const int referenceSelection = referenceChoice_->currentData().toInt();
-    referenceChoice_->clear();
-    for (int i = 0; i < images_.size(); ++i)
-      referenceChoice_->addItem(
-          QFileInfo(images_[i].document.imagePath).fileName(), i);
-    referenceChoice_->setCurrentIndex(
-        referenceSelection >= 0 && referenceSelection < images_.size()
-            ? referenceSelection
-            : activeImage_);
-  }
-  referenceInfo_->setText(
-      model && model->referenceImage.CountObj()
-          ? QStringLiteral("参考图像 · %1\n%2 × %3 · 固定工程资源")
-                .arg(QFileInfo(model->referencePath).fileName())
-                .arg(model->preview.width())
-                .arg(model->preview.height())
-      : model && model->artifactOnly
-          ? QStringLiteral(
-                "已加载 SDK 模型 · 可直接查找\n重新训练需先设置参考图像")
-          : QStringLiteral("请设置固定的模板参考图像"));
-  referenceInfo_->setToolTip(referenceInfo_->text());
-  if (model) {
-    buildStart_->setValue(model->angleStart);
-    buildExtent_->setValue(model->angleExtent);
-    modelStatus_->setText(
-        model->artifactOnly ? QStringLiteral("文件模板已就绪 · 无需重新训练")
-        : model->artifact.isEmpty()
-            ? QStringLiteral("模型待训练\n绘制训练范围后自动更新")
-            : QStringLiteral("已训练 · %1 ms\n原点 Row · %2\n原点 Col · "
-                             "%3\n查找直接复用模型")
-                  .arg(model->buildMs, 0, 'f', 2)
-                  .arg(model->origin.y(), 0, 'f', 2)
-                  .arg(model->origin.x(), 0, 'f', 2));
-  } else
-    modelStatus_->setText(QStringLiteral("未设置模型"));
-  const bool trainable = !runQueue_.active() && model && !model->artifactOnly;
-  buildStart_->setEnabled(trainable);
-  buildExtent_->setEnabled(trainable);
-  templatePanel_->findChild<QPushButton*>("rebuildModel")
-      ->setEnabled(trainable);
-  if (train && model && model->artifactOnly) rangeEditPanel_->hide();
-  const bool override = nodeContext()
-                            ? document_.rangeOverrides.value(selectedStep_)
-                            : document_.workbenchOverrides.value(
-                                  int(document_.parameters.algorithm));
-  rangeOverride_->setChecked(override);
-  restoreRange_->setEnabled(override && !runQueue_.active());
-  restoreRange_->setVisible(override && !train);
-  nodeScope_->clear();
-  nodeScope_->addItem(QStringLiteral("输入有效范围"), int(ScopeMode::Full));
-  nodeScope_->addItem(QStringLiteral("手绘范围"), int(ScopeMode::Manual));
-  if (nodeContext())
-    nodeScope_->addItem(QStringLiteral("引用区域"), int(ScopeMode::Region));
-  nodeScope_->setCurrentIndex(nodeScope_->findData(int(s.scope)));
-  regionInput_->clear();
-  poseInput_->clear();
-  regionInput_->addItem(QStringLiteral("请选择已连通区域"), -2);
-  poseInput_->addItem(QStringLiteral("请选择已连通定位"), -2);
-  Document graph;
-  graph.workflow = workflow_;
-  graph.workflowLinks = workflowLinks_;
-  graph.workflowInputs = workflowInputs_;
-  const auto names = nodeNames();
-  if (nodeContext()) {
-    for (int source : workflowObjectSources(graph, selectedStep_, "Region"))
-      regionInput_->addItem(names[source] + QStringLiteral(" → 区域"), source);
-    for (int source : workflowObjectSources(graph, selectedStep_, "Match"))
-      poseInput_->addItem(names[source] + QStringLiteral(" → 位姿"), source);
-  }
-  showSourceSelection(regionInput_, s.regionSource, -2);
-  if (nodeContext() && selectedStep_ >= 0) fillNamedInput(regionInput_, selectedStep_, "Region");
-  regionInput_->setVisible(s.scope == ScopeMode::Region && !train);
-  if (auto* label = qobject_cast<QFormLayout*>(rangePanel_->layout())
-                        ->labelForField(regionInput_))
-    label->setVisible(regionInput_->isVisible());
-  positionMode_->setCurrentIndex(s.poseSource == -1 ? 0 : 1);
-  positionMode_->setEnabled(nodeContext() && !runQueue_.active());
-  positionMode_->setVisible(nodeContext() && !train);
-  if (auto* label = qobject_cast<QFormLayout*>(rangePanel_->layout())
-                        ->labelForField(positionMode_))
-    label->setVisible(nodeContext() && !train);
-  showSourceSelection(poseInput_, s.poseSource, -2);
-  if (nodeContext() && selectedStep_ >= 0) fillNamedInput(poseInput_, selectedStep_, "Match");
-  const QSignalBlocker iterationBlock(poseIteration_);
-  poseIteration_->setCurrentIndex(s.iteratePose ? 1 : 0);
-  poseInstance_->setValue(s.poseInstance + 1);
-  for (QWidget* field :
-       QVector<QWidget*>{static_cast<QWidget*>(poseInput_), poseInstance_,
-                         poseIteration_, referencePose_}) {
-    field->setVisible(s.poseSource != -1 && !train);
-    if (auto* label = qobject_cast<QFormLayout*>(rangePanel_->layout())
-                          ->labelForField(field))
-      label->setVisible(field->isVisible());
-  }
-  poseInstance_->setToolTip(
-      s.iteratePose
-          ? QStringLiteral(
-                "建立 ROI 定位参考时使用的目标；执行时处理全部匹配目标")
-          : QStringLiteral("当前指定定位实例"));
-  if (auto* label = qobject_cast<QLabel*>(
-          qobject_cast<QFormLayout*>(rangePanel_->layout())
-              ->labelForField(poseInstance_)))
-    label->setText(s.iteratePose ? QStringLiteral("参考目标")
-                                 : QStringLiteral("定位实例"));
-  poseInstance_->setVisible(s.poseSource != -1 && !train);
-  if (auto* label = qobject_cast<QFormLayout*>(rangePanel_->layout())
-                        ->labelForField(poseInstance_))
-    label->setVisible(poseInstance_->isVisible());
-  int role = roiPurpose_->currentIndex();
-  roiPurpose_->clear();
-  roiPurpose_->addItem(train   ? QStringLiteral("训练范围")
-                       : match ? QStringLiteral("搜索范围")
-                               : QStringLiteral("处理范围"));
-  const auto exclusions = train && model ? model->exclusions : s.exclusions;
-  for (int i = 0; i < exclusions.size(); ++i)
-    roiPurpose_->addItem(QStringLiteral("排除范围 %1").arg(i + 1));
-  roiPurpose_->setCurrentIndex(
-      std::max(0, std::min(role, roiPurpose_->count() - 1)));
-  roiPurpose_->setVisible(roiPurpose_->count() > 1);
-  bool editable =
-      !geometry && !runQueue_.active() &&
-      (train ? model != nullptr
-             : roiPurpose_->currentIndex() > 0 || s.scope != ScopeMode::Region);
-  if (!train && s.poseSource != -1 && s.poseReferenceSet &&
-      activeImage_ >= 0 &&
-      (s.referencePixelKey.isEmpty() ||
-       s.referencePixelKey != document_.pixelKey)) {
-    const auto& outputs = images_[activeImage_].workflowResult.nodeOutputs;
-    if (s.poseSource >= 0 && s.poseSource < outputs.size() &&
-        s.poseInstance < outputs[s.poseSource].objects.size()) {
-      const auto& pose = outputs[s.poseSource].objects[s.poseInstance];
-      editable = editable &&
-                 QLineF(pose.center, s.referencePosition).length() < .5 &&
-                 std::abs(pose.angle - s.referenceAngle) < .1;
+    const QScopedValueRollback<bool> guard(session_->syncing, true);
+    const bool valid =
+        session_->document.hasImage() &&
+        (!session_->nodeContext() ||
+         session_->selectedStep >= 0 && session_->selectedStep < session_->workflow.size());
+    const bool geometry =
+        valid &&
+        (sourceTool(session_->document.parameters.algorithm) ||
+         dataTool(session_->document.parameters.algorithm) ||
+         session_->document.parameters.algorithm == Algorithm::StereoRectify ||
+         session_->document.parameters.algorithm == Algorithm::StructuredDecode) &&
+        session_->document.parameters.algorithm != Algorithm::CloudSelect &&
+        session_->nodeContext();
+    const bool match = valid && matching(session_->document.parameters.algorithm);
+    const bool train = match && trainingView();
+    ui_->matchingTabs->setVisible(match);
+    ui_->modelChoice->setVisible(match);
+    ui_->rangePanel->setVisible(valid && !train && !geometry);
+    ui_->templatePanel->setVisible(train);
+    ui_->templateFileActions->setVisible(valid && match);
+    ui_->loadTemplate->setEnabled(!ui_->runQueue.active());
+    ui_->rangeEditPanel->setVisible(valid && !geometry);
+    ui_->rangeOverride->setVisible(valid && !train && !geometry);
+    ui_->restoreRange->setVisible(valid && !train && !geometry);
+    ui_->parameterPanel->setParameterPagesVisible(!train);
+    QSignalBlocker a(ui_->nodeScope), b(ui_->regionInput), c(ui_->positionMode), d(ui_->poseInput),
+        e(ui_->poseInstance), f(ui_->rangeOverride), g(ui_->modelChoice), h(ui_->buildStart),
+        j(ui_->buildExtent), k(ui_->roiPurpose);
+    if (!valid) {
+      auto* view = activeImageView();
+      view->setRoiEditingEnabled(false);
+      if (!viewPinnedElsewhere()) {
+        view->setRoi({});
+        view->setRangeOverlay({});
+      }
+      return;
+    }
+    const auto s = session_->effectiveRange();
+    ui_->modelChoice->clear();
+    ui_->modelChoice->addItem(QStringLiteral("模型 · 未选择"), QString());
+    for (const auto& m : session_->models)
+      if (m.algorithm == session_->document.parameters.algorithm &&
+          m.independent == !session_->nodeContext())
+        ui_->modelChoice->addItem(QStringLiteral("模型 · ") + m.name, m.id);
+    showSourceSelection(ui_->modelChoice, s.modelId, QString());
+    const auto* model = session_->currentModel();
+    const bool shape = match && session_->document.parameters.algorithm == Algorithm::ShapeMatch;
+    const bool scaled = shape && model && model->scaled;
+    ui_->trainingParameters->setFieldVisible(ui_->shapeMode, shape);
+    ui_->trainingParameters->setFieldVisible(ui_->buildScaleMin, scaled);
+    ui_->trainingParameters->setFieldVisible(ui_->buildScaleMax, scaled);
+    ui_->shapeMode->setCurrentIndex(scaled ? 1 : 0);
+    if (scaled) {
+      constexpr double increment = .0001;
+      ui_->buildScaleMin->setMaximum(std::max(increment, ui_->buildScaleMax->maximum()));
+      ui_->buildScaleMax->setMinimum(increment);
+      ui_->buildScaleMin->setValue(model->scaleMin);
+      ui_->buildScaleMax->setValue(model->scaleMax);
+      ui_->buildScaleMin->setMaximum(
+          std::max(increment, model->scaleMax - (model->scaleMax == 1. ? increment : 0.)));
+      ui_->buildScaleMax->setMinimum(model->scaleMin + (model->scaleMin == 1. ? increment : 0.));
+    }
+    const auto& options = session_->document.parameters.options;
+    const bool limited = scaled && options.contains("scaleMin") && options.contains("scaleMax");
+    ui_->parameterPanel->limitSearchScaleCheck()->setChecked(limited);
+    ui_->parameterPanel->matchingGrid()->setFieldVisible(
+        ui_->parameterPanel->limitSearchScaleCheck(), scaled);
+    ui_->parameterPanel->matchingGrid()->setFieldVisible(ui_->parameterPanel->searchScaleMinBox(),
+                                                         limited);
+    ui_->parameterPanel->matchingGrid()->setFieldVisible(ui_->parameterPanel->searchScaleMaxBox(),
+                                                         limited);
+    if (scaled) {
+      const double minimum = options["scaleMin"].toDouble(model->scaleMin);
+      const double maximum = options["scaleMax"].toDouble(model->scaleMax);
+      ui_->parameterPanel->searchScaleMinBox()->setMaximum(
+          ui_->parameterPanel->searchScaleMaxBox()->maximum());
+      ui_->parameterPanel->searchScaleMaxBox()->setMinimum(
+          ui_->parameterPanel->searchScaleMinBox()->minimum());
+      ui_->parameterPanel->searchScaleMinBox()->setValue(minimum);
+      ui_->parameterPanel->searchScaleMaxBox()->setValue(maximum);
+      ui_->parameterPanel->searchScaleMinBox()->setMaximum(
+          ui_->parameterPanel->searchScaleMaxBox()->value());
+      ui_->parameterPanel->searchScaleMaxBox()->setMinimum(
+          ui_->parameterPanel->searchScaleMinBox()->value());
+    }
+    ui_->saveTemplate->setEnabled(model && !model->artifact.isEmpty() &&
+                                  model->artifactKey == modelBuildKey(*model) &&
+                                  !ui_->runQueue.active());
+    {
+      QSignalBlocker refBlock(ui_->referenceChoice);
+      const int referenceSelection = ui_->referenceChoice->currentData().toInt();
+      ui_->referenceChoice->clear();
+      for (int i = 0; i < session_->images.size(); ++i)
+        ui_->referenceChoice->addItem(QFileInfo(session_->images[i].document.imagePath).fileName(),
+                                      i);
+      ui_->referenceChoice->setCurrentIndex(referenceSelection >= 0 &&
+                                                    referenceSelection < session_->images.size()
+                                                ? referenceSelection
+                                                : session_->activeImage);
+    }
+    ui_->referenceInfo->setText(
+        model && model->referenceImage.CountObj()
+            ? QStringLiteral("参考图像 · %1\n%2 × %3 · 固定工程资源")
+                  .arg(QFileInfo(model->referencePath).fileName())
+                  .arg(model->preview.width())
+                  .arg(model->preview.height())
+        : model && model->artifactOnly
+            ? QStringLiteral("已加载 SDK 模型 · 可直接查找\n重新训练需先设置参考图像")
+            : QStringLiteral("请设置固定的模板参考图像"));
+    ui_->referenceInfo->setToolTip(ui_->referenceInfo->text());
+    if (model) {
+      ui_->buildStart->setValue(model->angleStart);
+      ui_->buildExtent->setValue(model->angleExtent);
+      ui_->modelStatus->setText(
+          model->artifactOnly         ? QStringLiteral("文件模板已就绪 · 无需重新训练")
+          : model->artifact.isEmpty() ? QStringLiteral("模型待训练\n绘制训练范围后自动更新")
+                                      : QStringLiteral("已训练 · %1 ms\n原点 Row · %2\n原点 Col · "
+                                                       "%3\n查找直接复用模型")
+                                            .arg(model->buildMs, 0, 'f', 2)
+                                            .arg(model->origin.y(), 0, 'f', 2)
+                                            .arg(model->origin.x(), 0, 'f', 2));
     } else
-      editable = false;
+      ui_->modelStatus->setText(QStringLiteral("未设置模型"));
+    const bool trainable = !ui_->runQueue.active() && model && !model->artifactOnly;
+    ui_->buildStart->setEnabled(trainable);
+    ui_->buildExtent->setEnabled(trainable);
+    ui_->shapeMode->setEnabled(trainable);
+    ui_->buildScaleMin->setEnabled(trainable);
+    ui_->buildScaleMax->setEnabled(trainable);
+    ui_->templatePanel->findChild<QPushButton*>("rebuildModel")->setEnabled(trainable);
+    if (train && model && model->artifactOnly) ui_->rangeEditPanel->hide();
+    const bool override = session_->nodeContext()
+                              ? session_->document.rangeOverrides.value(session_->selectedStep)
+                              : session_->document.workbenchOverrides.value(
+                                    int(session_->document.parameters.algorithm));
+    ui_->rangeOverride->setChecked(override);
+    ui_->restoreRange->setEnabled(override && !ui_->runQueue.active());
+    ui_->restoreRange->setVisible(override && !train);
+    ui_->nodeScope->clear();
+    ui_->nodeScope->addItem(QStringLiteral("输入有效范围"), int(ScopeMode::Full));
+    ui_->nodeScope->addItem(QStringLiteral("手绘范围"), int(ScopeMode::Manual));
+    if (session_->nodeContext())
+      ui_->nodeScope->addItem(QStringLiteral("引用区域"), int(ScopeMode::Region));
+    ui_->nodeScope->setCurrentIndex(ui_->nodeScope->findData(int(s.scope)));
+    ui_->regionInput->clear();
+    ui_->poseInput->clear();
+    ui_->regionInput->addItem(QStringLiteral("请选择已连通区域"), -2);
+    ui_->poseInput->addItem(QStringLiteral("请选择已连通定位"), -2);
+    const WorkflowGraphView graph(session_->workflow, session_->workflowInputs,
+                                  session_->workflowLinks);
+    const auto names = session_->nodeNames();
+    if (session_->nodeContext()) {
+      for (int source : workflowObjectSources(graph, session_->selectedStep, "Region"))
+        ui_->regionInput->addItem(names[source] + QStringLiteral(" → 区域"), source);
+      for (int source : workflowObjectSources(graph, session_->selectedStep, "Match"))
+        ui_->poseInput->addItem(names[source] + QStringLiteral(" → 位姿"), source);
+    }
+    showSourceSelection(ui_->regionInput, s.regionSource, -2);
+    if (session_->nodeContext() && session_->selectedStep >= 0)
+      fillNamedInput(ui_->regionInput, session_->selectedStep, "Region");
+    ui_->regionInput->setVisible(s.scope == ScopeMode::Region && !train);
+    if (auto* label =
+            qobject_cast<QFormLayout*>(ui_->rangePanel->layout())->labelForField(ui_->regionInput))
+      label->setVisible(ui_->regionInput->isVisible());
+    ui_->positionMode->setCurrentIndex(s.poseSource == -1 ? 0 : 1);
+    ui_->positionMode->setEnabled(session_->nodeContext() && !ui_->runQueue.active());
+    ui_->positionMode->setVisible(session_->nodeContext() && !train);
+    if (auto* label =
+            qobject_cast<QFormLayout*>(ui_->rangePanel->layout())->labelForField(ui_->positionMode))
+      label->setVisible(session_->nodeContext() && !train);
+    showSourceSelection(ui_->poseInput, s.poseSource, -2);
+    if (session_->nodeContext() && session_->selectedStep >= 0)
+      fillNamedInput(ui_->poseInput, session_->selectedStep, "Match");
+    const QSignalBlocker iterationBlock(ui_->poseIteration);
+    ui_->poseIteration->setCurrentIndex(s.iteratePose ? 1 : 0);
+    ui_->poseInstance->setValue(s.poseInstance + 1);
+    for (QWidget* field :
+         QVector<QWidget*>{static_cast<QWidget*>(ui_->poseInput), ui_->poseInstance,
+                           ui_->poseIteration, ui_->referencePose}) {
+      field->setVisible(s.poseSource != -1 && !train);
+      if (auto* label = qobject_cast<QFormLayout*>(ui_->rangePanel->layout())->labelForField(field))
+        label->setVisible(field->isVisible());
+    }
+    ui_->poseInstance->setToolTip(
+        s.iteratePose ? QStringLiteral("建立 ROI 定位参考时使用的目标；执行时处理全部匹配目标")
+                      : QStringLiteral("当前指定定位实例"));
+    if (auto* label = qobject_cast<QLabel*>(qobject_cast<QFormLayout*>(ui_->rangePanel->layout())
+                                                ->labelForField(ui_->poseInstance)))
+      label->setText(s.iteratePose ? QStringLiteral("参考目标") : QStringLiteral("定位实例"));
+    ui_->poseInstance->setVisible(s.poseSource != -1 && !train);
+    if (auto* label =
+            qobject_cast<QFormLayout*>(ui_->rangePanel->layout())->labelForField(ui_->poseInstance))
+      label->setVisible(ui_->poseInstance->isVisible());
+    int role = ui_->roiPurpose->currentIndex();
+    ui_->roiPurpose->clear();
+    ui_->roiPurpose->addItem(train   ? QStringLiteral("训练范围")
+                             : match ? QStringLiteral("搜索范围")
+                                     : QStringLiteral("处理范围"));
+    const auto exclusions = train && model ? model->exclusions : s.exclusions;
+    for (int i = 0; i < exclusions.size(); ++i)
+      ui_->roiPurpose->addItem(QStringLiteral("排除范围 %1").arg(i + 1));
+    ui_->roiPurpose->setCurrentIndex(std::max(0, std::min(role, ui_->roiPurpose->count() - 1)));
+    ui_->roiPurpose->setVisible(ui_->roiPurpose->count() > 1);
+    bool editable = !geometry && !ui_->runQueue.active() &&
+                    (train ? model != nullptr
+                           : ui_->roiPurpose->currentIndex() > 0 || s.scope != ScopeMode::Region);
+    if (!train && s.poseSource != -1 && s.poseReferenceSet && session_->activeImage >= 0 &&
+        (s.referencePixelKey.isEmpty() || s.referencePixelKey != session_->document.pixelKey)) {
+      const auto& outputs = session_->images[session_->activeImage].workflowResult.nodeOutputs;
+      if (s.poseSource >= 0 && s.poseSource < outputs.size() &&
+          s.poseInstance < outputs[s.poseSource].objects.size()) {
+        const auto& pose = outputs[s.poseSource].objects[s.poseInstance];
+        editable = editable && QLineF(pose.center, s.referencePosition).length() < .5 &&
+                   std::abs(pose.angle - s.referenceAngle) < .1 &&
+                   std::abs(pose.values.value("scale", 1.) / s.referenceScale - 1.) < .001;
+      } else
+        editable = false;
+    }
+    bool freshPose = false;
+    if (session_->nodeContext() && session_->activeImage >= 0) {
+      const auto& image = session_->images[session_->activeImage];
+      freshPose = image.workflowResultVersion == image.version && s.poseSource >= 0 &&
+                  s.poseSource < image.workflowResult.nodeOutputs.size() &&
+                  image.workflowResult.nodeOutputs[s.poseSource].state == NodeState::Success &&
+                  s.poseInstance < image.workflowResult.nodeOutputs[s.poseSource].objects.size();
+    }
+    ui_->referencePose->setEnabled(freshPose && !ui_->runQueue.active());
+    auto* view = activeImageView();
+    if (!viewPinnedElsewhere())
+      view->setRoi(!editable && !train && s.poseSource != -1 ? Roi{} : currentNodeRoi());
+    editable = editable && !viewPinnedElsewhere();
+    view->setRoiEditingEnabled(editable);
+    ui_->editRange->setEnabled(editable);
+    ui_->clearRange->setEnabled(editable);
+    ui_->addExclusion->setEnabled(!ui_->runQueue.active() && (!train || model) &&
+                                  exclusions.size() < 16);
+    ui_->removeExclusion->setEnabled(editable && ui_->roiPurpose->currentIndex() > 0);
+    ui_->removeExclusion->setVisible(ui_->roiPurpose->currentIndex() > 0);
+    for (QWidget* field :
+         QVector<QWidget*>{static_cast<QWidget*>(ui_->rangePanel), ui_->templatePanel,
+                           ui_->modelChoice, ui_->rangeOverride, ui_->roiPurpose})
+      field->setEnabled(!ui_->runQueue.active());
+    QString detail = currentNodeRoi().kind == RoiKind::None ? QStringLiteral("未绘制")
+                                                            : roiText(currentNodeRoi());
+    if (!train && ui_->roiPurpose->currentIndex() == 0) {
+      if (s.scope == ScopeMode::Full)
+        detail = QStringLiteral("输入有效范围");
+      else if (s.scope == ScopeMode::Region)
+        detail = QStringLiteral("引用区域 · 只读");
+    }
+    if (ui_->roiAngle) {
+      const auto roi = currentNodeRoi();
+      const QSignalBlocker aa(ui_->roiAngle), bb(ui_->roiInner);
+      ui_->roiAngle->parentWidget()->setVisible(roi.kind == RoiKind::RotatedRectangle);
+      ui_->roiInner->parentWidget()->setVisible(roi.kind == RoiKind::Annulus);
+      ui_->roiAngle->setValue(roi.angle);
+      ui_->roiInner->setValue(roi.bounds.width() / 2 * roi.innerRatio);
+      ui_->roiAngle->setEnabled(editable);
+      ui_->roiInner->setEnabled(editable);
+    }
+    ui_->roiInfo->setText(
+        (override && !train ? QStringLiteral("此图覆盖 · ") : QString()) +
+        ui_->roiPurpose->currentText() + QStringLiteral(" · ") + detail +
+        (viewPinnedElsewhere()
+             ? QStringLiteral("\n视图已固定其他节点；解除固定或选回该节点后编辑 ROI")
+         : !editable ? QStringLiteral("\n请在参考位置编辑；引用区域不可编辑")
+                     : QString()));
+    if (auto* label = qobject_cast<QLabel*>(
+            qobject_cast<QFormLayout*>(ui_->rangePanel->layout())->labelForField(ui_->nodeInput)))
+      label->setText(session_->document.parameters.algorithm == Algorithm::CloudSelect
+                         ? QStringLiteral("像素参考")
+                         : QStringLiteral("图像"));
+    if (session_->document.parameters.algorithm == Algorithm::CloudSelect) {
+      QSignalBlocker block(ui_->nodeInput);
+      ui_->nodeInput->clear();
+      ui_->nodeInput->addItem(session_->document.structuredFrames.isEmpty()
+                                  ? QStringLiteral("由 A 输入提供 · 校正左图像素")
+                                  : QStringLiteral("由 A 输入提供 · 结构光相机像素"),
+                              -1);
+      ui_->nodeInput->setEnabled(false);
+      ui_->positionMode->setEnabled(false);
+      int region = ui_->nodeScope->findData(int(ScopeMode::Region));
+      if (region >= 0) ui_->nodeScope->removeItem(region);
+    }
+    static_cast<RangeForm*>(ui_->rangePanel->layout())->refreshRows();
   }
-  bool freshPose = false;
-  if (nodeContext() && activeImage_ >= 0) {
-    const auto& image = images_[activeImage_];
-    freshPose =
-        image.workflowResultVersion == image.version && s.poseSource >= 0 &&
-        s.poseSource < image.workflowResult.nodeOutputs.size() &&
-        image.workflowResult.nodeOutputs[s.poseSource].state ==
-            NodeState::Success &&
-        s.poseInstance <
-            image.workflowResult.nodeOutputs[s.poseSource].objects.size();
-  }
-  referencePose_->setEnabled(freshPose && !runQueue_.active());
-  auto* view = activeImageView();
-  if (!viewPinnedElsewhere())
-    view->setRoi(!editable && !train && s.poseSource != -1 ? Roi{} : currentNodeRoi());
-  editable = editable && !viewPinnedElsewhere();
-  view->setRoiEditingEnabled(editable);
-  editRange_->setEnabled(editable);
-  clearRange_->setEnabled(editable);
-  addExclusion_->setEnabled(!runQueue_.active() && (!train || model) &&
-                            exclusions.size() < 16);
-  removeExclusion_->setEnabled(editable && roiPurpose_->currentIndex() > 0);
-  removeExclusion_->setVisible(roiPurpose_->currentIndex() > 0);
-  for (QWidget* field :
-       QVector<QWidget*>{static_cast<QWidget*>(rangePanel_), templatePanel_,
-                         modelChoice_, rangeOverride_, roiPurpose_})
-    field->setEnabled(!runQueue_.active());
-  QString detail = currentNodeRoi().kind == RoiKind::None
-                       ? QStringLiteral("未绘制")
-                       : roiText(currentNodeRoi());
-  if (!train && roiPurpose_->currentIndex() == 0) {
-    if (s.scope == ScopeMode::Full)
-      detail = QStringLiteral("输入有效范围");
-    else if (s.scope == ScopeMode::Region)
-      detail = QStringLiteral("引用区域 · 只读");
-  }
-  if (roiAngle_) {
-    const auto roi = currentNodeRoi();
-    const QSignalBlocker aa(roiAngle_), bb(roiInner_);
-    roiAngle_->parentWidget()->setVisible(roi.kind ==
-                                          RoiKind::RotatedRectangle);
-    roiInner_->parentWidget()->setVisible(roi.kind == RoiKind::Annulus);
-    roiAngle_->setValue(roi.angle);
-    roiInner_->setValue(roi.bounds.width() / 2 * roi.innerRatio);
-    roiAngle_->setEnabled(editable);
-    roiInner_->setEnabled(editable);
-  }
-  roiInfo_->setText(
-      (override && !train ? QStringLiteral("此图覆盖 · ") : QString()) +
-      roiPurpose_->currentText() + QStringLiteral(" · ") + detail +
-      (viewPinnedElsewhere() ? QStringLiteral("\n视图已固定其他节点；解除固定或选回该节点后编辑 ROI")
-       : !editable ? QStringLiteral("\n请在参考位置编辑；引用区域不可编辑")
-                 : QString()));
-  if (auto* label = qobject_cast<QLabel*>(
-          qobject_cast<QFormLayout*>(rangePanel_->layout())
-              ->labelForField(nodeInput_)))
-    label->setText(document_.parameters.algorithm == Algorithm::CloudSelect
-                       ? QStringLiteral("像素参考")
-                       : QStringLiteral("图像"));
-  if (document_.parameters.algorithm == Algorithm::CloudSelect) {
-    QSignalBlocker block(nodeInput_);
-    nodeInput_->clear();
-    nodeInput_->addItem(document_.structuredFrames.isEmpty()
-        ? QStringLiteral("由 A 输入提供 · 校正左图像素")
-        : QStringLiteral("由 A 输入提供 · 结构光相机像素"), -1);
-    nodeInput_->setEnabled(false);
-    positionMode_->setEnabled(false);
-    int region = nodeScope_->findData(int(ScopeMode::Region));
-    if (region >= 0) nodeScope_->removeItem(region);
-  }
-  static_cast<RangeForm*>(rangePanel_->layout())->refreshRows();
-  syncing_ = prior;
   refreshRangeContext();
 }
+
 void MainWindow::updateRangeView() {
   if (viewPinnedElsewhere()) {
     refreshNodeOutput();
@@ -969,10 +948,9 @@ void MainWindow::updateRangeView() {
   }
   auto* view = activeImageView();
   if (trainingView()) {
-    const auto* m = currentModel();
+    const auto* m = session_->currentModel();
     const QImage image = m ? m->preview : QImage{};
-    const bool preserve =
-        view->property("trainingModel").toString() == (m ? m->id : QString());
+    const bool preserve = view->property("trainingModel").toString() == (m ? m->id : QString());
     view->setProperty("trainingModel", m ? m->id : QString());
     view->setImage(image, preserve);
     view->setRangeOverlay({});
@@ -981,31 +959,26 @@ void MainWindow::updateRangeView() {
     view->setRoi(currentNodeRoi());
     if (m && m->trainingRoi.kind != RoiKind::None) {
       try {
-        view->setRangeOverlay(imageDomainPath(
-            m->referenceImage.ReduceDomain(trainingDomain(*m))));
-      } catch (...) {
-      }
+        view->setRangeOverlay(imageDomainPath(m->referenceImage.ReduceDomain(trainingDomain(*m))));
+      } catch (...) {}
     }
-    view->setImageName(m ? QFileInfo(m->referencePath).fileName() +
-                               QStringLiteral(" · 参考")
+    view->setImageName(m ? QFileInfo(m->referencePath).fileName() + QStringLiteral(" · 参考")
                          : QString());
-    if (nodeContext()) {
-      nodeInputImage_ = m ? m->referenceImage : mv::MvImage{};
-      nodeProcessedImage_ = {};
-      nodeInputDomain_ = m && m->referenceImage.CountObj()
-                             ? imageDomainPath(m->referenceImage)
-                             : QPainterPath{};
+    if (session_->nodeContext()) {
+      ui_->nodeInputImage = m ? m->referenceImage : mv::MvImage{};
+      ui_->nodeProcessedImage = {};
+      ui_->nodeInputDomain =
+          m && m->referenceImage.CountObj() ? imageDomainPath(m->referenceImage) : QPainterPath{};
     }
-  } else if (nodeContext())
+  } else if (session_->nodeContext())
     refreshNodeOutput();
   else {
     view->setRangeOverlay({});
-    view->setImage(document_.preview, true);
-    view->setImageName(QFileInfo(document_.imagePath).fileName());
+    view->setImage(session_->document.preview, true);
+    view->setImageName(QFileInfo(session_->document.imagePath).fileName());
     view->setRoi(currentNodeRoi());
-    view->setResults(result_.objects);
-    view->setResultImage(result_.preview,
-                         imageDomainPath(result_.outputImage));
+    view->setResults(session_->result.objects);
+    view->setResultImage(session_->result.preview, imageDomainPath(session_->result.outputImage));
   }
   syncViewTools();
 }

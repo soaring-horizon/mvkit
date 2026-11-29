@@ -27,6 +27,7 @@ class ParameterSpinBoxBase final : public Base {
         if (this->hasFocus()) this->selectAll();
       });
   }
+
   void wheelEvent(QWheelEvent* event) override {
     if (!this->hasFocus()) {
       event->ignore();
@@ -35,6 +36,7 @@ class ParameterSpinBoxBase final : public Base {
     Base::wheelEvent(event);
   }
 };
+
 using ParameterDoubleSpinBox = ParameterSpinBoxBase<QDoubleSpinBox>;
 using ParameterSpinBox = ParameterSpinBoxBase<QSpinBox>;
 }  // namespace workbench

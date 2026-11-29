@@ -32,8 +32,14 @@ void png_read_callback(png_structp png_ptr, png_bytep data, png_size_t length) {
   auto* stream = static_cast<InputStream*>(png_get_io_ptr(png_ptr));
   std::size_t done = 0;
   while (done < length) {
-    const auto count = stream->read(data + done, static_cast<std::size_t>(length) - done);
-    if (count == 0) png_error(png_ptr, "unexpected end of PNG stream");
+    const auto remaining = static_cast<std::size_t>(length) - done;
+    std::size_t count = 0;
+    try {
+      count = stream->read(data + done, remaining);
+    } catch (...) {
+      // Leave the C++ exception handler before calling png_error.
+    }
+    if (count == 0 || count > remaining) png_error(png_ptr, "failed to read PNG stream");
     done += count;
   }
 }
@@ -42,8 +48,14 @@ void png_write_callback(png_structp png_ptr, png_bytep data, png_size_t length) 
   auto* stream = static_cast<OutputStream*>(png_get_io_ptr(png_ptr));
   std::size_t done = 0;
   while (done < length) {
-    const auto count = stream->write(data + done, static_cast<std::size_t>(length) - done);
-    if (count == 0) png_error(png_ptr, "failed to write PNG stream");
+    const auto remaining = static_cast<std::size_t>(length) - done;
+    std::size_t count = 0;
+    try {
+      count = stream->write(data + done, remaining);
+    } catch (...) {
+      // Leave the C++ exception handler before calling png_error.
+    }
+    if (count == 0 || count > remaining) png_error(png_ptr, "failed to write PNG stream");
     done += count;
   }
 }
@@ -128,23 +140,21 @@ core::Image PngCodec::decode(InputStream& stream, const DecodeOptions& options) 
   const std::size_t channels = color ? 3u : 1u;
   const auto bpp = core::bytes_per_sample(output_format);
   const auto decoded_bytes = checked_image_bytes(probe.width, probe.height, bpp * channels, options.limits);
+  const auto row_table_bytes = checked_multiply(probe.height, sizeof(png_bytep), "PngCodec::decode");
+  if (!stream.seek(0)) {
+    throw core::Exception(core::Status::IoError, "PngCodec::decode", "cannot rewind PNG stream");
+  }
   auto* raw = static_cast<png_bytep>(std::malloc(decoded_bytes));
   if (raw == nullptr) {
     throw core::Exception(core::Status::OutOfMemory, "PngCodec::decode", "failed to allocate PNG decode buffer");
   }
-  auto** rows = static_cast<png_bytep*>(std::malloc(probe.height * sizeof(png_bytep)));
+  auto** rows = static_cast<png_bytep*>(std::malloc(row_table_bytes));
   if (rows == nullptr) {
     std::free(raw);
     throw core::Exception(core::Status::OutOfMemory, "PngCodec::decode", "failed to allocate PNG row table");
   }
   const std::size_t expected_row_bytes = probe.width * bpp * channels;
   for (std::size_t y = 0; y < probe.height; ++y) rows[y] = raw + y * expected_row_bytes;
-
-  if (!stream.seek(0)) {
-    std::free(rows);
-    std::free(raw);
-    throw core::Exception(core::Status::IoError, "PngCodec::decode", "cannot rewind PNG stream");
-  }
 
   png_structp png_ptr = png_create_read_struct(PNG_LIBPNG_VER_STRING, nullptr, png_error_callback, png_warning_callback);
   if (png_ptr == nullptr) {
@@ -167,7 +177,9 @@ core::Image PngCodec::decode(InputStream& stream, const DecodeOptions& options) 
   png_read_info(png_ptr, info_ptr);
   configure_read_transforms(png_ptr, probe, output_format);
   png_read_update_info(png_ptr, info_ptr);
-  if (png_get_rowbytes(png_ptr, info_ptr) != expected_row_bytes) {
+  if (png_get_image_width(png_ptr, info_ptr) != probe.width ||
+      png_get_image_height(png_ptr, info_ptr) != probe.height ||
+      png_get_rowbytes(png_ptr, info_ptr) != expected_row_bytes) {
     png_destroy_read_struct(&png_ptr, &info_ptr, nullptr);
     std::free(rows); std::free(raw);
     throw core::Exception(core::Status::DecodeError, "PngCodec::decode", "unexpected PNG row layout after transforms");
@@ -211,6 +223,15 @@ void PngCodec::encode(OutputStream& stream,
     throw core::Exception(core::Status::OutOfRange, "PngCodec::encode", "image dimensions exceed PNG limits");
   }
 
+  // The packed buffer must be alive before entering the libpng jump boundary.
+  std::vector<std::uint8_t> packed;
+  const auto stride = rgb ? checked_multiply(image.width(), 3, "PngCodec::encode") : image.stride(0);
+  if (rgb) {
+    packed.resize(checked_multiply(stride, image.height(), "PngCodec::encode"));
+    image.export_packed_rgb(core::ChannelOrder::RGB, packed.data(), stride);
+  }
+  const auto* base = rgb ? packed.data() : static_cast<const png_byte*>(image.data(0));
+
   png_structp png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, nullptr, png_error_callback, png_warning_callback);
   if (png_ptr == nullptr) {
     throw core::Exception(core::Status::OutOfMemory, "PngCodec::encode", "failed to create libpng write context");
@@ -237,13 +258,6 @@ void PngCodec::encode(OutputStream& stream,
                PNG_FILTER_TYPE_DEFAULT);
   png_write_info(png_ptr, info_ptr);
   if (gray16 && std::endian::native == std::endian::little) png_set_swap(png_ptr);
-  std::vector<std::uint8_t> packed;
-  if (rgb) {
-    packed.resize(image.width() * image.height() * 3);
-    image.export_packed_rgb(core::ChannelOrder::RGB, packed.data(), image.width() * 3);
-  }
-  const auto* base = rgb ? packed.data() : static_cast<const png_byte*>(image.data(0));
-  const auto stride = rgb ? image.width() * 3 : image.stride(0);
   for (std::size_t y = 0; y < image.height(); ++y) {
     png_write_row(png_ptr, const_cast<png_bytep>(base + y * stride));
   }

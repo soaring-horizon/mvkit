@@ -1,6 +1,6 @@
 // Copyright 2026 MVKit contributors
 // SPDX-License-Identifier: Apache-2.0
-#include "model/spatial_data.hpp"
+#include "io/spatial_files.hpp"
 #include <QLocale>
 #include <QSaveFile>
 #include <QTextStream>
@@ -13,6 +13,7 @@ void require(bool valid, const char* message) {
   if (!valid) throw std::runtime_error(message);
 }
 }  // namespace
+
 void savePointCloud(const SpatialData& data, const QString& path) {
   require(!data.points.isEmpty() && data.points.size() <= 1000000 && !data.frame.isEmpty(),
           "没有当前有效点云可导出");
@@ -28,11 +29,12 @@ void savePointCloud(const SpatialData& data, const QString& path) {
       << "\nproperty double x\nproperty double y\nproperty double z\n"
          "property int source_row\nproperty int source_column\nend_header\n";
   for (const auto& p : data.points) {
-    require(std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z) &&
-                p.z > 0 && p.row >= 0 && p.column >= 0, "点云包含无效坐标");
+    require(std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z) && p.z > 0 &&
+                p.row >= 0 && p.column >= 0,
+            "点云包含无效坐标");
     out << p.x << ' ' << p.y << ' ' << p.z << ' ' << p.row << ' ' << p.column << '\n';
   }
   out.flush();
   require(out.status() == QTextStream::Ok && file.commit(), "点云文件写入失败");
 }
-} // namespace workbench
+}  // namespace workbench

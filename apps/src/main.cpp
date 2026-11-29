@@ -22,12 +22,10 @@ int main(int argc, char** argv) {
   QCoreApplication::setApplicationVersion(QStringLiteral(MVKIT_STUDIO_VERSION));
   workbench::applyAppearance(app);
   QCommandLineParser parser;
-  parser.setApplicationDescription(
-      QStringLiteral("MV Studio 机器视觉工作台"));
+  parser.setApplicationDescription(QStringLiteral("MV Studio 机器视觉工作台"));
   parser.addHelpOption();
   parser.addVersionOption();
-  parser.addPositionalArgument("file",
-                               QStringLiteral("可选图像列表或 .mvproj 工程"));
+  parser.addPositionalArgument("file", QStringLiteral("可选图像列表或 .mvproj 工程"));
   parser.process(app);
   workbench::MainWindow window;
   window.show();

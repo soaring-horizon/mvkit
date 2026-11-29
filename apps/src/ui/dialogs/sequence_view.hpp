@@ -3,6 +3,7 @@
 #pragma once
 #include "model/document.hpp"
 #include <array>
+
 namespace workbench {
 struct ExposureStatistics {
   std::array<quint64, 256> histogram{};
@@ -10,5 +11,6 @@ struct ExposureStatistics {
   int minimum = 0, maximum = 0;
   double mean = 0;
 };
+
 ExposureStatistics exposureStatistics(const mv::MvImage& image);
 }  // namespace workbench

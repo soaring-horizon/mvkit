@@ -35,8 +35,8 @@ namespace {
 }
 
 void fail_value(const char* op, const char* parameter, const char* message) {
-  throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, parameter, -1,
-                        message);
+  throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, parameter,
+                        -1, message);
 }
 
 bool quality_is_nan(float value) noexcept {
@@ -50,15 +50,17 @@ bool point_valid(const ObjectModel3DData& model, std::size_t index) {
   return model.valid.empty() || model.valid[index] != 0U;
 }
 
-double numeric_at(const core::Tuple& tuple, std::size_t index, const char* op, const char* parameter) {
+double numeric_at(const core::Tuple& tuple, std::size_t index, const char* op,
+                  const char* parameter) {
   try {
     const double value = tuple.as_real64(index);
     if (!mv::core::is_finite(value)) fail_value(op, parameter, "coordinates must be finite");
     return value;
   } catch (const core::Exception& error) {
     if (error.status() == core::Status::TypeMismatch) {
-      throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidType, op, parameter,
-                            static_cast<std::int64_t>(index), "coordinates must be numeric");
+      throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidType, op,
+                            parameter, static_cast<std::int64_t>(index),
+                            "coordinates must be numeric");
     }
     throw;
   }
@@ -100,7 +102,8 @@ Point3d transform_normal(const std::array<double, 9>& inv_t, const Point3d& n) {
   const double length = std::sqrt(out.x * out.x + out.y * out.y + out.z * out.z);
   if (n.x == 0 && n.y == 0 && n.z == 0) return {};
   if (!(length > 0.0) || !mv::core::is_finite(length)) {
-    fail(core::Status::InvalidArgument, "affine_trans_object_model_3d", "transformed normal is degenerate");
+    fail(core::Status::InvalidArgument, "affine_trans_object_model_3d",
+         "transformed normal is degenerate");
   }
   out.x /= length;
   out.y /= length;
@@ -112,7 +115,8 @@ ObjectModel3DData transform_model(const ObjectModel3DData& model, const std::arr
   ObjectModel3DData out{model, ObjectModel3DData::CopyMode::Transform};
   // 源相机 Z 的标量 sigma 不能按完整协方差旋转。
   out.depth_uncertainty.clear();
-  decltype(out.points) coordinates{PlainPayloadAllocator<Point3d>{mv::runtime::persist_resource(), true}};
+  decltype(out.points) coordinates{
+      PlainPayloadAllocator<Point3d>{mv::runtime::persist_resource(), true}};
   coordinates.resize(model.points.size());
   const bool has_normals = !out.normals.empty();
   std::array<double, 9> inv_t{};
@@ -122,11 +126,11 @@ ObjectModel3DData transform_model(const ObjectModel3DData& model, const std::arr
   std::size_t first = 0;
 #if MVKIT_RECONSTRUCTION_HAS_AVX2
   const auto& cpu = mv::runtime::cpu_features();
-  if (!has_normals &&
-      mv::runtime::kernel_allowed(mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
-                                  kSelectionKernelRequirement))
-    first = transform_points_avx2(model.points, coordinates, out.valid.empty() ? nullptr : out.valid.data(),
-                                  m.data());
+  if (!has_normals && mv::runtime::kernel_allowed(
+                          mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
+                          kSelectionKernelRequirement))
+    first = transform_points_avx2(model.points, coordinates,
+                                  out.valid.empty() ? nullptr : out.valid.data(), m.data());
 #endif
   for (std::size_t i = first; i < model.points.size(); ++i) {
     if (!point_valid(model, i)) {
@@ -157,9 +161,12 @@ ObjectModel3DData transform_model(const ObjectModel3DData& model, const std::arr
     out.plane = {n.x, n.y, n.z, out.plane[3] / normal_scale - (n.x * t.x + n.y * t.y + n.z * t.z)};
     out.primitive_rms /= normal_scale;
   }
-  if (out.primitive_kind == PrimitiveKind::Sphere || out.primitive_kind == PrimitiveKind::Cylinder) {
+  if (out.primitive_kind == PrimitiveKind::Sphere ||
+      out.primitive_kind == PrimitiveKind::Cylinder) {
     const Point3d x{m[0], m[4], m[8]}, y{m[1], m[5], m[9]}, z{m[2], m[6], m[10]};
-    const auto dot = [](Point3d a, Point3d b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    const auto dot = [](Point3d a, Point3d b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    };
     const double scale2 = dot(x, x), tol = 1e-10 * scale2;
     if (std::abs(dot(y, y) - scale2) > tol || std::abs(dot(z, z) - scale2) > tol ||
         std::abs(dot(x, y)) > tol || std::abs(dot(x, z)) > tol || std::abs(dot(y, z)) > tol) {
@@ -215,25 +222,32 @@ ObjectModel3DData transform_model(const ObjectModel3DData& model, const std::arr
       const double n = std::hypot(p.x, p.y, p.z);
       return Point3d{p.x / n, p.y / n, p.z / n};
     };
-    const auto dot = [](Point3d a, Point3d b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    const auto dot = [](Point3d a, Point3d b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    };
     support->axis_z = out.primitive_kind == PrimitiveKind::Plane
                           ? Point3d{out.plane[0], out.plane[1], out.plane[2]}
                           : normalize(linear(support->axis_z));
     auto u = linear(support->axis_x);
     const double projected = dot(u, support->axis_z);
-    support->axis_x = normalize({u.x - projected * support->axis_z.x, u.y - projected * support->axis_z.y,
-                                 u.z - projected * support->axis_z.z});
+    support->axis_x =
+        normalize({u.x - projected * support->axis_z.x, u.y - projected * support->axis_z.y,
+                   u.z - projected * support->axis_z.z});
     const auto a = support->axis_z, b = support->axis_x;
     support->axis_y = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-    for (auto& p : support->plane_boundary) p = transform_point(m, p);
-    const double determinant = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) +
+    for (auto& p : support->plane_boundary)
+      p = transform_point(m, p);
+    const double determinant = m[0] * (m[5] * m[10] - m[6] * m[9]) -
+                               m[1] * (m[4] * m[10] - m[6] * m[8]) +
                                m[2] * (m[4] * m[9] - m[5] * m[8]);
-    if (determinant < 0) std::reverse(support->plane_boundary.begin(), support->plane_boundary.end());
+    if (determinant < 0)
+      std::reverse(support->plane_boundary.begin(), support->plane_boundary.end());
     if (out.primitive_kind == PrimitiveKind::Cylinder) {
       const auto axis = model.primitive_support->axis_z;
       const auto transformed = linear(axis);
       const double scale = std::hypot(transformed.x, transformed.y, transformed.z);
-      for (auto& extent : support->cylinder_extent) extent *= scale;
+      for (auto& extent : support->cylinder_extent)
+        extent *= scale;
     }
     out.primitive_support = std::move(support);
   }
@@ -277,18 +291,22 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
              "extended point attribute length mismatch");
   if ((!model.valid.empty() && model.valid.size() != model.points.size()) ||
       (!model.confidence.empty() && model.confidence.size() != model.points.size()))
-    fail(core::Status::InvalidArgument, "validate_object_model_3d", "point attribute length mismatch");
+    fail(core::Status::InvalidArgument, "validate_object_model_3d",
+         "point attribute length mismatch");
   for (auto size : {model.observed_valid.size(), model.filled.size(), model.quality_reason.size(),
                     model.depth_uncertainty.size()})
     if (size && size != model.points.size())
-      fail(core::Status::InvalidArgument, "validate_object_model_3d", "quality attribute length mismatch");
+      fail(core::Status::InvalidArgument, "validate_object_model_3d",
+           "quality attribute length mismatch");
   for (float sigma : model.depth_uncertainty)
     if (!quality_is_nan(sigma) && (!mv::core::is_finite(sigma) || sigma < 0))
       fail(core::Status::InvalidArgument, "validate_object_model_3d", "invalid depth uncertainty");
   if (!model.observed_valid.empty() || !model.filled.empty() || !model.quality_reason.empty()) {
-    if (model.observed_valid.size() != model.points.size() || model.filled.size() != model.points.size() ||
+    if (model.observed_valid.size() != model.points.size() ||
+        model.filled.size() != model.points.size() ||
         model.quality_reason.size() != model.points.size())
-      fail(core::Status::InvalidArgument, "validate_object_model_3d", "incomplete reconstruction quality");
+      fail(core::Status::InvalidArgument, "validate_object_model_3d",
+           "incomplete reconstruction quality");
     for (std::size_t i = 0; i < model.points.size(); ++i) {
       const bool valid = model.valid.empty() || model.valid[i] != 0;
       if (model.observed_valid[i] > 1 || model.filled[i] > 1 || model.quality_reason[i] > 511 ||
@@ -303,7 +321,8 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
   }
   const bool organized = model.width != 0 || model.height != 0;
   if (organized) {
-    if (model.width == 0 || model.height == 0 || model.width * model.height != model.points.size()) {
+    if (model.width == 0 || model.height == 0 ||
+        model.width * model.height != model.points.size()) {
       throw core::Exception(core::Status::InvalidArgument, "validate_object_model_3d",
                             "organized dimensions must match point count");
     }
@@ -327,7 +346,8 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
   for (auto i : model.input_to_sample)
     if (i < -1 || (i >= 0 && static_cast<size_t>(i) >= model.points.size()))
       fail(core::Status::InvalidArgument, "validate_object_model_3d", "invalid voxel mapping");
-  if (model.primitive_kind == PrimitiveKind::Sphere || model.primitive_kind == PrimitiveKind::Cylinder) {
+  if (model.primitive_kind == PrimitiveKind::Sphere ||
+      model.primitive_kind == PrimitiveKind::Cylinder) {
     for (double v : model.primitive)
       if (!std::isfinite(v))
         fail(core::Status::InvalidArgument, "validate_object_model_3d", "nonfinite primitive");
@@ -336,7 +356,8 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
       fail(core::Status::InvalidArgument, "validate_object_model_3d", "radius must be positive");
     if (model.primitive_kind == PrimitiveKind::Cylinder &&
         std::abs(p[3] * p[3] + p[4] * p[4] + p[5] * p[5] - 1) > 1e-8)
-      fail(core::Status::InvalidArgument, "validate_object_model_3d", "cylinder axis must be unit length");
+      fail(core::Status::InvalidArgument, "validate_object_model_3d",
+           "cylinder axis must be unit length");
   }
   for (const auto& triangle : model.triangles) {
     for (std::uint32_t index : triangle) {
@@ -369,7 +390,9 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
     const auto finite = [](Point3d p) {
       return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z);
     };
-    const auto dot = [](Point3d a, Point3d b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    const auto dot = [](Point3d a, Point3d b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    };
     if (!finite(support.origin) || !finite(support.axis_x) || !finite(support.axis_y) ||
         !finite(support.axis_z) || std::abs(dot(support.axis_x, support.axis_x) - 1) > 1e-8 ||
         std::abs(dot(support.axis_y, support.axis_y) - 1) > 1e-8 ||
@@ -380,14 +403,17 @@ void validate_object_model_3d(const ObjectModel3DData& model) {
       fail(core::Status::InvalidArgument, "validate_object_model_3d", "invalid primitive frame");
     if (model.primitive_kind == PrimitiveKind::Plane) {
       if (support.plane_boundary.size() < 3)
-        fail(core::Status::InvalidArgument, "validate_object_model_3d", "plane support needs a polygon");
+        fail(core::Status::InvalidArgument, "validate_object_model_3d",
+             "plane support needs a polygon");
       for (auto p : support.plane_boundary)
-        if (!finite(p) ||
-            std::abs(model.plane[0] * p.x + model.plane[1] * p.y + model.plane[2] * p.z + model.plane[3]) >
-                1e-7 * (1 + std::abs(model.plane[3]) + std::hypot(p.x, p.y, p.z)))
-          fail(core::Status::InvalidArgument, "validate_object_model_3d", "invalid coplanar support point");
+        if (!finite(p) || std::abs(model.plane[0] * p.x + model.plane[1] * p.y +
+                                   model.plane[2] * p.z + model.plane[3]) >
+                              1e-7 * (1 + std::abs(model.plane[3]) + std::hypot(p.x, p.y, p.z)))
+          fail(core::Status::InvalidArgument, "validate_object_model_3d",
+               "invalid coplanar support point");
     } else if (!support.plane_boundary.empty())
-      fail(core::Status::InvalidArgument, "validate_object_model_3d", "non-plane has polygon support");
+      fail(core::Status::InvalidArgument, "validate_object_model_3d",
+           "non-plane has polygon support");
     if (model.primitive_kind == PrimitiveKind::Cylinder &&
         (!std::isfinite(support.cylinder_extent[0]) || !std::isfinite(support.cylinder_extent[1]) ||
          support.cylinder_extent[0] > support.cylinder_extent[1]))
@@ -399,6 +425,7 @@ ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
                                           std::span<const std::size_t> indices) {
   return compact_object_model_3d(model, indices, model.point_attributes.Read());
 }
+
 ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
                                           std::span<const std::size_t> indices,
                                           const PointAttributes::Snapshot& attributes) {
@@ -409,12 +436,14 @@ ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
   out.mapping_width = model.mapping_width ? model.mapping_width : model.width;
   out.mapping_height = model.mapping_height ? model.mapping_height : model.height;
   out.triangles_are_polygons = model.triangles_are_polygons;
-  if(!has_confidence && !has_normals && model.source_indices.empty() && model.voxel_counts.empty() &&
-     model.observed_valid.empty() && model.filled.empty() && model.quality_reason.empty() &&
-     model.depth_uncertainty.empty() && !out.mapping_width && model.triangles.empty() && model.lines.empty()) {
+  if (!has_confidence && !has_normals && model.source_indices.empty() &&
+      model.voxel_counts.empty() && model.observed_valid.empty() && model.filled.empty() &&
+      model.quality_reason.empty() && model.depth_uncertainty.empty() && !out.mapping_width &&
+      model.triangles.empty() && model.lines.empty()) {
     // 纯 XYZ 载荷不逐点重复检查不存在的伴随数组；扩展属性已在上方独立选出。
     out.points.resize(indices.size());
-    for(std::size_t i=0;i<indices.size();++i)out.points[i]=model.points[indices[i]];
+    for (std::size_t i = 0; i < indices.size(); ++i)
+      out.points[i] = model.points[indices[i]];
     return out;
   }
   out.points.reserve(indices.size());
@@ -432,11 +461,13 @@ ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
     if (!model.observed_valid.empty()) out.observed_valid.push_back(model.observed_valid[i]);
     if (!model.filled.empty()) out.filled.push_back(model.filled[i]);
     if (!model.quality_reason.empty()) out.quality_reason.push_back(model.quality_reason[i]);
-    if (!model.depth_uncertainty.empty()) out.depth_uncertainty.push_back(model.depth_uncertainty[i]);
+    if (!model.depth_uncertainty.empty())
+      out.depth_uncertainty.push_back(model.depth_uncertainty[i]);
   }
   if (!model.triangles.empty() || !model.lines.empty()) {
     std::vector<std::size_t> remap(model.points.size(), std::numeric_limits<std::size_t>::max());
-    for (std::size_t i = 0; i < indices.size(); ++i) remap[indices[i]] = i;
+    for (std::size_t i = 0; i < indices.size(); ++i)
+      remap[indices[i]] = i;
     for (const auto& triangle : model.triangles)
       if (remap[triangle[0]] < indices.size() && remap[triangle[1]] < indices.size() &&
           remap[triangle[2]] < indices.size())
@@ -445,39 +476,50 @@ ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
                                  static_cast<std::uint32_t>(remap[triangle[2]])});
     for (const auto& line : model.lines)
       if (remap[line[0]] < indices.size() && remap[line[1]] < indices.size())
-        out.lines.push_back(
-            {static_cast<std::uint32_t>(remap[line[0]]), static_cast<std::uint32_t>(remap[line[1]])});
+        out.lines.push_back({static_cast<std::uint32_t>(remap[line[0]]),
+                             static_cast<std::uint32_t>(remap[line[1]])});
   }
   return out;
 }
 
-ObjectModel3DData compact_coordinate_points(const ObjectModel3DData& model,std::size_t axis,double lower,double upper,
-                                          const PointAttributes::Snapshot& attributes) {
+ObjectModel3DData compact_coordinate_points(const ObjectModel3DData& model, std::size_t axis,
+                                            double lower, double upper,
+                                            const PointAttributes::Snapshot& attributes) {
 #if MVKIT_RECONSTRUCTION_HAS_AVX2
-  const auto& cpu=runtime::cpu_features();
-  if(model.points.size()>=64 && !attributes && model.confidence.empty() && model.normals.empty() &&
-     model.source_indices.empty() && model.voxel_counts.empty() && model.observed_valid.empty() &&
-     model.filled.empty() && model.quality_reason.empty() && model.depth_uncertainty.empty() &&
-     !model.width && !model.mapping_width && model.triangles.empty() && model.lines.empty() &&
-     runtime::kernel_allowed(runtime::effective_capabilities(cpu.selection(),cpu.hardware()),kSelectionKernelRequirement)) {
-    ObjectModel3DData result;result.triangles_are_polygons=model.triangles_are_polygons;
-    decltype(result.points) points{PlainPayloadAllocator<Point3d>{runtime::persist_resource(),true}};
+  const auto& cpu = runtime::cpu_features();
+  if (model.points.size() >= 64 && !attributes && model.confidence.empty() &&
+      model.normals.empty() && model.source_indices.empty() && model.voxel_counts.empty() &&
+      model.observed_valid.empty() && model.filled.empty() && model.quality_reason.empty() &&
+      model.depth_uncertainty.empty() && !model.width && !model.mapping_width &&
+      model.triangles.empty() && model.lines.empty() &&
+      runtime::kernel_allowed(runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
+                              kSelectionKernelRequirement)) {
+    ObjectModel3DData result;
+    result.triangles_are_polygons = model.triangles_are_polygons;
+    decltype(result.points) points{
+        PlainPayloadAllocator<Point3d>{runtime::persist_resource(), true}};
     points.resize(model.points.size());
     // 现有内核按连续选中游程直接复制完整点；所有实际输出均已覆盖，再发布最终长度。
-    const auto selected=coordinate_runs_avx2(model.points,model.valid.empty()?nullptr:model.valid.data(),
-                                            axis,lower,upper,0,points.data());
-    points.resize(selected.count);result.points=std::move(points);return result;
+    const auto selected =
+        coordinate_runs_avx2(model.points, model.valid.empty() ? nullptr : model.valid.data(), axis,
+                             lower, upper, 0, points.data());
+    points.resize(selected.count);
+    result.points = std::move(points);
+    return result;
   }
 #endif
-  std::vector<std::size_t> selected;selected.reserve(model.points.size());
-  for(std::size_t i=0;i<model.points.size();++i) {
-    const auto& point=model.points[i];const auto value=axis==0?point.x:axis==1?point.y:point.z;
-    if(point_valid(model,i) && value>=lower && value<=upper)selected.push_back(i);
+  std::vector<std::size_t> selected;
+  selected.reserve(model.points.size());
+  for (std::size_t i = 0; i < model.points.size(); ++i) {
+    const auto& point = model.points[i];
+    const auto value = axis == 0 ? point.x : axis == 1 ? point.y : point.z;
+    if (point_valid(model, i) && value >= lower && value <= upper) selected.push_back(i);
   }
-  return compact_object_model_3d(model,selected,attributes);
+  return compact_object_model_3d(model, selected, attributes);
 }
 
-ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model, const std::uint8_t* keep) {
+ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model,
+                                          const std::uint8_t* keep) {
   std::size_t selected_count = 0;
   for (std::size_t i = 0; i < model.points.size(); ++i) {
     if (keep[i] != 0U) ++selected_count;
@@ -488,7 +530,8 @@ ObjectModel3DData compact_object_model_3d(const ObjectModel3DData& model, const 
   for (std::size_t i = 0; i < model.points.size(); ++i) {
     if (keep[i] != 0U) indices[w++] = i;
   }
-  return compact_object_model_3d(model, std::span<const std::size_t>{indices.data(), indices.size()});
+  return compact_object_model_3d(model,
+                                 std::span<const std::size_t>{indices.data(), indices.size()});
 }
 
 XyzImages object_model_3d_to_xyz(const ObjectModel3DData& model) {
@@ -499,9 +542,12 @@ XyzImages object_model_3d_to_xyz(const ObjectModel3DData& model) {
   }
 
   XyzImages out{
-      core::Image::create_uninitialized(model.width, model.height, std::array{core::PixelType::Float32}),
-      core::Image::create_uninitialized(model.width, model.height, std::array{core::PixelType::Float32}),
-      core::Image::create_uninitialized(model.width, model.height, std::array{core::PixelType::Float32}),
+      core::Image::create_uninitialized(model.width, model.height,
+                                        std::array{core::PixelType::Float32}),
+      core::Image::create_uninitialized(model.width, model.height,
+                                        std::array{core::PixelType::Float32}),
+      core::Image::create_uninitialized(model.width, model.height,
+                                        std::array{core::PixelType::Float32}),
   };
   const float nan = std::numeric_limits<float>::quiet_NaN();
   auto* x_base = static_cast<std::byte*>(out.x.mutable_data());
@@ -511,7 +557,8 @@ XyzImages object_model_3d_to_xyz(const ObjectModel3DData& model) {
 #if MVKIT_RECONSTRUCTION_HAS_AVX2
   const auto& cpu = mv::runtime::cpu_features();
   vectorized = mv::runtime::kernel_allowed(
-      mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()), kSelectionKernelRequirement);
+      mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
+      kSelectionKernelRequirement);
 #endif
   for (std::size_t row = 0; row < model.height; ++row) {
     auto* x = reinterpret_cast<float*>(x_base + row * out.x.stride());
@@ -520,8 +567,9 @@ XyzImages object_model_3d_to_xyz(const ObjectModel3DData& model) {
     std::size_t col = 0;
 #if MVKIT_RECONSTRUCTION_HAS_AVX2
     if (vectorized)
-      col = export_xyz_avx2(std::span<const Point3d>{model.points.data() + row * model.width, model.width},
-                            model.valid.empty() ? nullptr : model.valid.data() + row * model.width, x, y, z);
+      col = export_xyz_avx2(
+          std::span<const Point3d>{model.points.data() + row * model.width, model.width},
+          model.valid.empty() ? nullptr : model.valid.data() + row * model.width, x, y, z);
 #endif
     for (; col < model.width; ++col) {
       const std::size_t i = row * model.width + col;
@@ -544,8 +592,8 @@ ObjectModel3DData gen_object_model_3d_from_points(const core::Tuple& x, const co
                                                   const core::Tuple& z) {
   constexpr auto op = "gen_object_model_3d_from_points";
   if (x.size() != y.size() || y.size() != z.size()) {
-    throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidCardinality, op, "X", -1,
-                          "X, Y and Z must have equal length");
+    throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidCardinality, op,
+                          "X", -1, "X, Y and Z must have equal length");
   }
   ObjectModel3DData model;
   model.points.resize(x.size());
@@ -564,13 +612,15 @@ ObjectModel3DData gen_object_model_3d_from_points(const core::Tuple& x, const co
     return model;
   }
   for (std::size_t i = 0; i < x.size(); ++i) {
-    model.points[i] = {numeric_at(x, i, op, "X"), numeric_at(y, i, op, "Y"), numeric_at(z, i, op, "Z")};
+    model.points[i] = {numeric_at(x, i, op, "X"), numeric_at(y, i, op, "Y"),
+                       numeric_at(z, i, op, "Z")};
   }
   validate_object_model_3d(model);
   return model;
 }
 
-ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image& y, const core::Image& z) {
+ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image& y,
+                                         const core::Image& z) {
   constexpr auto op = "xyz_to_object_model_3d";
   if (x.empty() || y.empty() || z.empty()) {
     fail(core::Status::InvalidArgument, op, "X, Y and Z images must not be empty");
@@ -588,10 +638,10 @@ ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image
   model.height = x.height();
   const std::size_t count = model.width * model.height;
   // 仅完整域 Float32 写入能覆盖全部栅格槽，allocator 模式保持局部，无效槽显式置零。
-  const bool overwrite_full_float = x.pixel_type() == core::PixelType::Float32 &&
-                                    y.pixel_type() == core::PixelType::Float32 &&
-                                    z.pixel_type() == core::PixelType::Float32 && !x.has_reduced_domain() &&
-                                    !y.has_reduced_domain() && !z.has_reduced_domain();
+  const bool overwrite_full_float =
+      x.pixel_type() == core::PixelType::Float32 && y.pixel_type() == core::PixelType::Float32 &&
+      z.pixel_type() == core::PixelType::Float32 && !x.has_reduced_domain() &&
+      !y.has_reduced_domain() && !z.has_reduced_domain();
   std::vector<Point3d, PlainPayloadAllocator<Point3d>> overwrite{
       PlainPayloadAllocator<Point3d>{mv::runtime::persist_resource(), true}};
   if (overwrite_full_float)
@@ -619,9 +669,10 @@ ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image
 #if MVKIT_XYZ_SSE2
   const auto& cpu = mv::runtime::cpu_features();
   const bool sse2 = mv::runtime::kernel_allowed(
-      mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()), {true, false, false, false});
-  if (sse2 && x.pixel_type() == core::PixelType::Float32 && y.pixel_type() == core::PixelType::Float32 &&
-      z.pixel_type() == core::PixelType::Float32) {
+      mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
+      {true, false, false, false});
+  if (sse2 && x.pixel_type() == core::PixelType::Float32 &&
+      y.pixel_type() == core::PixelType::Float32 && z.pixel_type() == core::PixelType::Float32) {
     static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559 &&
                   sizeof(Point3d) == 3 * sizeof(double) && std::is_standard_layout_v<Point3d>);
     const auto* xd = static_cast<const std::byte*>(x.data());
@@ -630,8 +681,8 @@ ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image
     const auto xs = x.stride(), ys = y.stride(), zs = z.stride();
     // 精确读取两个 Float，可疑 IEEE 点对重放标量路径。
     const auto finite = [&](__m128i v) {
-      return (_mm_movemask_ps(_mm_castsi128_ps(_mm_cmplt_epi32(_mm_and_si128(v, _mm_set1_epi32(0x7fffffff)),
-                                                               _mm_set1_epi32(0x7f800000)))) &
+      return (_mm_movemask_ps(_mm_castsi128_ps(_mm_cmplt_epi32(
+                  _mm_and_si128(v, _mm_set1_epi32(0x7fffffff)), _mm_set1_epi32(0x7f800000)))) &
               3) == 3;
     };
     for (const auto& run : domain.runs()) {
@@ -698,9 +749,15 @@ ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image
       }
     });
   } else {
-    copy_plane(x, [](auto& p, double v) { p.x = v; });
-    copy_plane(y, [](auto& p, double v) { p.y = v; });
-    copy_plane(z, [](auto& p, double v) { p.z = v; });
+    copy_plane(x, [](auto& p, double v) {
+      p.x = v;
+    });
+    copy_plane(y, [](auto& p, double v) {
+      p.y = v;
+    });
+    copy_plane(z, [](auto& p, double v) {
+      p.z = v;
+    });
     for (const auto& run : domain.runs())
       for (auto col = std::int64_t(run.col_begin); col <= run.col_end; ++col) {
         const auto i = std::size_t(run.row) * model.width + col;
@@ -716,22 +773,25 @@ ObjectModel3DData xyz_to_object_model_3d(const core::Image& x, const core::Image
   return model;
 }
 
-ObjectModel3DData affine_trans_object_model_3d(const ObjectModel3DData& model, const core::Tuple& hom_mat3d) {
+ObjectModel3DData affine_trans_object_model_3d(const ObjectModel3DData& model,
+                                               const core::Tuple& hom_mat3d) {
   validate_object_model_3d(model);
-  const auto matrix =
-      calibration::parse_hom_mat3d(hom_mat3d, "affine_trans_object_model_3d",
-                                   !model.normals.empty() || model.primitive_kind == PrimitiveKind::Plane);
+  const auto matrix = calibration::parse_hom_mat3d(
+      hom_mat3d, "affine_trans_object_model_3d",
+      !model.normals.empty() || model.primitive_kind == PrimitiveKind::Plane);
   return transform_model(model, matrix);
 }
 
-ObjectModel3DData rigid_trans_object_model_3d(const ObjectModel3DData& model, const core::Tuple& pose) {
+ObjectModel3DData rigid_trans_object_model_3d(const ObjectModel3DData& model,
+                                              const core::Tuple& pose) {
   validate_object_model_3d(model);
   return transform_model(model, calibration::parse_hom_mat3d(calibration::pose_to_hom_mat3d(pose),
                                                              "rigid_trans_object_model_3d"));
 }
 
-ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, std::string_view attrib,
-                                                double min_value, double max_value,
+ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model,
+                                                std::string_view attrib, double min_value,
+                                                double max_value,
                                                 std::span<const double> coordinate_column,
                                                 std::span<const double> coordinate_ranges) {
   constexpr auto op = "select_points_object_model_3d";
@@ -754,7 +814,8 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
     }
   } else if (attrib == "observed_valid" || attrib == "filled" || attrib == "quality_reason" ||
              attrib == "depth_uncertainty") {
-    if (model.observed_valid.empty() || (attrib == "depth_uncertainty" && model.depth_uncertainty.empty()))
+    if (model.observed_valid.empty() ||
+        (attrib == "depth_uncertainty" && model.depth_uncertainty.empty()))
       fail(core::Status::InvalidState, op, "object model has no requested reconstruction quality");
     kind = attrib == "observed_valid"   ? Attr::Observed
            : attrib == "filled"         ? Attr::Filled
@@ -799,24 +860,28 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
     const auto& cpu = mv::runtime::cpu_features();
     const bool coordinate_attribute = kind == Attr::X || kind == Attr::Y || kind == Attr::Z;
     if (valid_range && coordinate_attribute &&
-        mv::runtime::kernel_allowed(mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
-                                    kSelectionKernelRequirement)) {
-      if (total >= 262144 && !model.mapping_width && !model.width && !input_confidence && !input_normals &&
-          model.source_indices.empty() && model.voxel_counts.empty() && model.observed_valid.empty() &&
-          model.filled.empty() && model.quality_reason.empty() && model.depth_uncertainty.empty()) {
+        mv::runtime::kernel_allowed(
+            mv::runtime::effective_capabilities(cpu.selection(), cpu.hardware()),
+            kSelectionKernelRequirement)) {
+      if (total >= 262144 && !model.mapping_width && !model.width && !input_confidence &&
+          !input_normals && model.source_indices.empty() && model.voxel_counts.empty() &&
+          model.observed_valid.empty() && model.filled.empty() && model.quality_reason.empty() &&
+          model.depth_uncertainty.empty()) {
         // 源缓存仍热时复制完整游程；上界分配在全部选中点写完前保持私有，缩短后只暴露已初始化前缀。
         ObjectModel3DData out;
-        decltype(out.points) buffer{PlainPayloadAllocator<Point3d>{mv::runtime::persist_resource(), true}};
+        decltype(out.points) buffer{
+            PlainPayloadAllocator<Point3d>{mv::runtime::persist_resource(), true}};
         buffer.resize(total);
-        const auto result = coordinate_runs_avx2(model.points, input_valid, static_cast<std::size_t>(kind),
-                                                 lower, upper, 0, buffer.data(), column, ranges);
+        const auto result =
+            coordinate_runs_avx2(model.points, input_valid, static_cast<std::size_t>(kind), lower,
+                                 upper, 0, buffer.data(), column, ranges);
         buffer.resize(result.count);
         out.points = std::move(buffer);
         validate_object_model_3d(out);
         return out;
       }
-      auto result = coordinate_runs_avx2(model.points, input_valid, static_cast<std::size_t>(kind), lower,
-                                         upper, max_indexed_runs, nullptr, column, ranges);
+      auto result = coordinate_runs_avx2(model.points, input_valid, static_cast<std::size_t>(kind),
+                                         lower, upper, max_indexed_runs, nullptr, column, ranges);
       count = result.count;
       indexed = result.indexed;
       runs = std::move(result.runs);
@@ -825,9 +890,11 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
 #endif
     if (valid_range && !vectorized) {
       for (std::size_t i = 0; i < total;) {
-        while (i < total && !matches(i)) ++i;
+        while (i < total && !matches(i))
+          ++i;
         const auto first = i;
-        while (i < total && matches(i)) ++i;
+        while (i < total && matches(i))
+          ++i;
         if (first == i) break;
         if (runs.size() < max_indexed_runs)
           runs.emplace_back(first, i);
@@ -869,13 +936,15 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
       const auto copy_run = [&](std::size_t first, std::size_t i) {
         // 选中游程保持次序，各载荷只复制一次，不逐点检查 vector 扩容或值初始化。
         const auto length = i - first;
-        std::memcpy(selected_points.data() + copied_points, input_points + first, length * sizeof(Point3d));
+        std::memcpy(selected_points.data() + copied_points, input_points + first,
+                    length * sizeof(Point3d));
         copied_points += length;
         if (!model.source_indices.empty())
           out.source_indices.insert(out.source_indices.end(), model.source_indices.begin() + first,
                                     model.source_indices.begin() + i);
         else if (!model.observed_valid.empty() || out.mapping_width)
-          for (std::size_t k = first; k < i; ++k) out.source_indices.push_back(k);
+          for (std::size_t k = first; k < i; ++k)
+            out.source_indices.push_back(k);
         if (!model.voxel_counts.empty())
           out.voxel_counts.insert(out.voxel_counts.end(), model.voxel_counts.begin() + first,
                                   model.voxel_counts.begin() + i);
@@ -883,25 +952,31 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
           out.observed_valid.insert(out.observed_valid.end(), model.observed_valid.begin() + first,
                                     model.observed_valid.begin() + i);
         if (!model.filled.empty())
-          out.filled.insert(out.filled.end(), model.filled.begin() + first, model.filled.begin() + i);
+          out.filled.insert(out.filled.end(), model.filled.begin() + first,
+                            model.filled.begin() + i);
         if (!model.quality_reason.empty())
           out.quality_reason.insert(out.quality_reason.end(), model.quality_reason.begin() + first,
                                     model.quality_reason.begin() + i);
         if (!model.depth_uncertainty.empty())
-          out.depth_uncertainty.insert(out.depth_uncertainty.end(), model.depth_uncertainty.begin() + first,
+          out.depth_uncertainty.insert(out.depth_uncertainty.end(),
+                                       model.depth_uncertainty.begin() + first,
                                        model.depth_uncertainty.begin() + i);
         if constexpr (decltype(has_confidence)::value)
-          out.confidence.insert(out.confidence.end(), input_confidence + first, input_confidence + i);
+          out.confidence.insert(out.confidence.end(), input_confidence + first,
+                                input_confidence + i);
         if constexpr (decltype(has_normals)::value)
           out.normals.insert(out.normals.end(), input_normals + first, input_normals + i);
       };
       if (indexed)
-        for (const auto [first, last] : runs) copy_run(first, last);
+        for (const auto [first, last] : runs)
+          copy_run(first, last);
       else
         for (std::size_t i = 0; i < total;) {
-          while (i < total && !matches(i)) ++i;
+          while (i < total && !matches(i))
+            ++i;
           const auto first = i;
-          while (i < total && matches(i)) ++i;
+          while (i < total && matches(i))
+            ++i;
           if (first == i) break;
           copy_run(first, i);
         }
@@ -925,26 +1000,52 @@ ObjectModel3DData select_points_object_model_3d(const ObjectModel3DData& model, 
   switch (kind) {
     case Attr::X:
       return select(
-          [&](std::size_t i) { return coordinate_column.empty() ? input_points[i].x : coordinate_column[i]; },
+          [&](std::size_t i) {
+            return coordinate_column.empty() ? input_points[i].x : coordinate_column[i];
+          },
           coordinate_min, coordinate_max);
     case Attr::Y:
       return select(
-          [&](std::size_t i) { return coordinate_column.empty() ? input_points[i].y : coordinate_column[i]; },
+          [&](std::size_t i) {
+            return coordinate_column.empty() ? input_points[i].y : coordinate_column[i];
+          },
           coordinate_min, coordinate_max);
     case Attr::Z:
       return select(
-          [&](std::size_t i) { return coordinate_column.empty() ? input_points[i].z : coordinate_column[i]; },
+          [&](std::size_t i) {
+            return coordinate_column.empty() ? input_points[i].z : coordinate_column[i];
+          },
           coordinate_min, coordinate_max);
     case Attr::Score:
-      return select([&](std::size_t i) { return double(input_confidence[i]); }, min_value, max_value);
+      return select(
+          [&](std::size_t i) {
+            return double(input_confidence[i]);
+          },
+          min_value, max_value);
     case Attr::Observed:
-      return select([&](std::size_t i) { return double(model.observed_valid[i]); }, min_value, max_value);
+      return select(
+          [&](std::size_t i) {
+            return double(model.observed_valid[i]);
+          },
+          min_value, max_value);
     case Attr::Filled:
-      return select([&](std::size_t i) { return double(model.filled[i]); }, min_value, max_value);
+      return select(
+          [&](std::size_t i) {
+            return double(model.filled[i]);
+          },
+          min_value, max_value);
     case Attr::Reason:
-      return select([&](std::size_t i) { return double(model.quality_reason[i]); }, min_value, max_value);
+      return select(
+          [&](std::size_t i) {
+            return double(model.quality_reason[i]);
+          },
+          min_value, max_value);
     case Attr::Sigma:
-      return select([&](std::size_t i) { return double(model.depth_uncertainty[i]); }, min_value, max_value);
+      return select(
+          [&](std::size_t i) {
+            return double(model.depth_uncertainty[i]);
+          },
+          min_value, max_value);
   }
   return {};
 }
@@ -988,7 +1089,8 @@ ObjectModel3DData sample_object_model_3d(const ObjectModel3DData& model, std::st
         p.y += (q.y - p.y) / count;
         p.z += (q.z - p.z) / count;
         if (!model.confidence.empty())
-          out.confidence[j] += static_cast<float>((model.confidence[i] - out.confidence[j]) / count);
+          out.confidence[j] +=
+              static_cast<float>((model.confidence[i] - out.confidence[j]) / count);
         if (!model.normals.empty()) {
           auto& n = out.normals[j];
           const auto v = model.normals[i];

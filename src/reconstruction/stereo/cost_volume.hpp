@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory_resource>
 #include <vector>
 
@@ -15,6 +16,11 @@ enum class StereoSimilarity { CensusDense, CensusSparse, Sad };
 // Auto：有限 prior 确实缩窄任一像素时用 banded，否则 dense W×H×D。
 // Dense 始终 W×H×D，禁止标签保持无效哨兵，供 dense+allowed oracle 使用。
 enum class CostStorage { Auto, Dense };
+
+struct StereoAllocationBudget {
+  std::size_t remaining = (std::numeric_limits<std::size_t>::max)();
+  void reserve(std::size_t count, std::size_t bytes_per_item);
+};
 
 struct PixelBand {
   std::size_t offset = 0;
@@ -86,6 +92,8 @@ struct CostVolume {
                                            StereoSimilarity similarity,
                                            const core::Image* coarse_prior, int disparity_offset,
                                            std::pmr::memory_resource* memory,
-                                           CostStorage storage = CostStorage::Auto);
+                                           CostStorage storage = CostStorage::Auto,
+                                           StereoAllocationBudget budget = {},
+                                           bool aggregate = false);
 
 }  // namespace mv::reconstruction

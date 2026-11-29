@@ -11,6 +11,7 @@ namespace mv::calibration {
 
 #ifndef MVKIT_CALIBRATION_CALPLATE_FINDER_DEFINED
 #define MVKIT_CALIBRATION_CALPLATE_FINDER_DEFINED
+
 struct CalplateFinder {
   std::int64_t column{};
   std::int64_t row{};

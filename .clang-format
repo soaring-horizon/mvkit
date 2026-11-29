@@ -1,0 +1,24 @@
+# MVKit C/C++ formatting rules.
+# Frozen public headers under include/ have their own DisableFormat guard.
+BasedOnStyle: Google
+Language: Cpp
+Standard: c++20
+IndentWidth: 2
+ColumnLimit: 100
+DerivePointerAlignment: false
+PointerAlignment: Left
+ReferenceAlignment: Left
+SortIncludes: Never
+ReflowComments: false
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortLambdasOnASingleLine: Empty
+MaxEmptyLinesToKeep: 1
+SeparateDefinitionBlocks: Always
+BreakBeforeBraces: Attach
+NamespaceIndentation: None
+AccessModifierOffset: -1
+Cpp11BracedListStyle: true
+SpaceBeforeParens: ControlStatements

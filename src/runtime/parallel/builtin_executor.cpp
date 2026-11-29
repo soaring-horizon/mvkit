@@ -14,6 +14,13 @@
 #include <utility>
 #include <vector>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include "runtime/parallel/parallel_state.hpp"
 #include "runtime/cpu/cpu_topology.hpp"
 
@@ -91,6 +98,9 @@ void execute_builtin_inline(IndexRange range, std::size_t grain,
 class BuiltinExecutor::Impl {
  public:
   explicit Impl(std::size_t thread_count) : thread_count_(thread_count) {
+#ifdef _WIN32
+    worker_slots_.resize(thread_count_);
+#else
     workers_.reserve(thread_count_);
     try {
       for (std::size_t index = 0; index < thread_count_; ++index)
@@ -104,15 +114,18 @@ class BuiltinExecutor::Impl {
       for (auto& worker : workers_) worker.join();
       throw;
     }
+#endif
   }
 
   ~Impl() {
+#ifndef _WIN32
     {
       std::lock_guard lock(queue_mutex_);
       stopping_ = true;
     }
     ready_.notify_all();
     for (auto& worker : workers_) worker.join();
+#endif
   }
 
   void execute(IndexRange range, std::size_t grain, ParallelBodyView body) {
@@ -128,17 +141,28 @@ class BuiltinExecutor::Impl {
                     ceil_div(units, scaled_workers(thread_count_, grain ? 16 : 32)),
                     (std::min)(units, thread_count_)};
     std::unique_lock lock(queue_mutex_);
+#ifdef _WIN32
+    // The previous set of synchronous callers can be draining its callbacks.
+    ready_.wait(lock, [&] { return !work_ || caller_count_ != 0; });
+    if (!work_) {
+      work_ = CreateThreadpoolWork(&pool_worker, this, nullptr);
+      if (!work_) throw std::runtime_error("could not create Windows executor work");
+    }
+    ++caller_count_;
+#endif
     append(group);
     live_groups_.store(++group_count_, std::memory_order_release);
     // 短索引范围也可能包含昂贵回调；按可用逻辑块招募，不根据范围长度猜测成本。
     const auto wake = (std::min)(units, thread_count_);
-    if (wake == thread_count_) ready_.notify_all();
-    else for (std::size_t i = 0; i < wake; ++i) ready_.notify_one();
+    recruit_workers(wake);
     const auto started = std::chrono::steady_clock::now();
     lock.unlock();
     std::unique_lock completion_lock(group.completion_mutex);
     group.completion.wait(completion_lock, [&] { return group.done; });
     completion_lock.unlock();
+#ifdef _WIN32
+    finish_call();
+#endif
     detail::record_wait_ns(static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - started).count()));
@@ -148,6 +172,47 @@ class BuiltinExecutor::Impl {
   [[nodiscard]] std::size_t thread_count() const noexcept { return thread_count_; }
 
  private:
+  void recruit_workers(std::size_t count) noexcept {
+#ifdef _WIN32
+    count = (std::min)(count, thread_count_ - submitted_);
+    submitted_ += count;
+    for (std::size_t i = 0; i < count; ++i) SubmitThreadpoolWork(work_);
+#else
+    if (count == thread_count_) ready_.notify_all();
+    else for (std::size_t i = 0; i < count; ++i) ready_.notify_one();
+#endif
+  }
+
+#ifdef _WIN32
+  static void CALLBACK pool_worker(PTP_CALLBACK_INSTANCE, void* context, PTP_WORK) noexcept {
+    auto& executor = *static_cast<Impl*>(context);
+    std::size_t index;
+    {
+      std::lock_guard lock(executor.queue_mutex_);
+      const auto slot = std::find(executor.worker_slots_.begin(), executor.worker_slots_.end(), 0);
+      index = static_cast<std::size_t>(slot - executor.worker_slots_.begin());
+      *slot = 1;
+    }
+    executor.worker_loop(index);
+    detail::set_worker_index(detail::kNoWorkerIndex);
+  }
+
+  void finish_call() noexcept {
+    std::unique_lock lock(queue_mutex_);
+    if (--caller_count_ != 0) return;
+    const auto work = work_;
+    // Drain on the last public call, outside the queue lock. There are no
+    // MVKit callbacks left to wait for when a quiescent DLL is unloaded.
+    lock.unlock();
+    WaitForThreadpoolWorkCallbacks(work, FALSE);
+    CloseThreadpoolWork(work);
+    lock.lock();
+    work_ = nullptr;
+    lock.unlock();
+    ready_.notify_all();
+  }
+#endif
+
   void append(TaskGroup& group) noexcept {
     group.previous = tail_;
     group.following = nullptr;
@@ -220,8 +285,16 @@ class BuiltinExecutor::Impl {
           previous = nullptr;
         }
         for (;;) {
+#ifdef _WIN32
+          if (!head_) {
+            worker_slots_[index] = 0;
+            --submitted_;
+            return;
+          }
+#else
           ready_.wait(lock, [&] { return stopping_ || head_ != nullptr; });
           if (!head_ && stopping_) return;
+#endif
           group = head_;
           // 先取得有效工作再计参与者，短组不等待全部唤醒线程空进空出。
           if (!group->cancelled.load(std::memory_order_acquire) && claim(*group, batch)) break;
@@ -232,8 +305,13 @@ class BuiltinExecutor::Impl {
             group->next.load(std::memory_order_relaxed) >= group->units) remove(*group);
         // 初次提交已通知逻辑 worker 预算，只有新归还工作需要再招募闲置 worker。
         recruit = recruit && head_;
+#ifdef _WIN32
+        if (recruit) recruit_workers(1);
+#endif
       }
-      if (recruit) ready_.notify_one();
+#ifndef _WIN32
+      if (recruit) recruit_workers(1);
+#endif
       // 独占时不进入全局队列；竞争时每个已领取批次结束后返回就绪队列。
       // 批次大小按剩余工作和并发组自适应，不依赖时钟或回调时长猜测；已领取工作不被抢占。
       try {
@@ -270,8 +348,15 @@ class BuiltinExecutor::Impl {
   alignas(64) std::atomic<std::size_t> live_groups_{0};
   TaskGroup* head_ = nullptr;
   TaskGroup* tail_ = nullptr;
+#ifdef _WIN32
+  PTP_WORK work_ = nullptr;
+  std::size_t caller_count_ = 0;
+  std::size_t submitted_ = 0;
+  std::vector<unsigned char> worker_slots_;
+#else
   bool stopping_ = false;
   std::vector<std::thread> workers_;
+#endif
 };
 
 BuiltinExecutor::BuiltinExecutor() {

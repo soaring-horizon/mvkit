@@ -1,8 +1,8 @@
 // Copyright 2026 MVKit contributors
 // SPDX-License-Identifier: Apache-2.0
 #include "ui/style/appearance.hpp"
-#include "ui/style/fluent_paths.hpp"
-#include "ui/style/lucide_toolbar_paths.hpp"
+#include "ui/style/generated/fluent_paths.hpp"
+#include "ui/style/generated/lucide_toolbar_paths.hpp"
 
 #include <QApplication>
 #include <QFont>
@@ -19,37 +19,46 @@ static void ensureStudioUiResources() {
   }();
   Q_UNUSED(initialized);
 }
+
 namespace workbench {
 namespace {
-bool drawSelectedToolbarIcon(QPainter& painter,const QString& name,const QColor& color) {
-  const auto& paths=detail::lucideToolbarPaths(name);
-  if(paths.isEmpty())return false;
+bool drawSelectedToolbarIcon(QPainter& painter, const QString& name, const QColor& color) {
+  const auto& paths = detail::lucideToolbarPaths(name);
+  if (paths.isEmpty()) return false;
   painter.save();
   // Match the selected 20px preview: 24px source grid, 1.5 source-unit stroke.
-  painter.scale(20.0/24.0,20.0/24.0);
-  painter.setPen(QPen(color,1.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+  painter.scale(20.0 / 24.0, 20.0 / 24.0);
+  painter.setPen(QPen(color, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
   painter.setBrush(Qt::NoBrush);
-  for(const auto& path:paths)painter.drawPath(path);
-  painter.restore();return true;
+  for (const auto& path : paths)
+    painter.drawPath(path);
+  painter.restore();
+  return true;
 }
-bool drawFluentIcon(QPainter& painter,const QString& name,const QColor& color) {
-  const auto& paths=detail::fluentPaths(name);
-  if(paths.isEmpty())return false;
+
+bool drawFluentIcon(QPainter& painter, const QString& name, const QColor& color) {
+  const auto& paths = detail::fluentPaths(name);
+  if (paths.isEmpty()) return false;
   painter.save();
   painter.setPen(Qt::NoPen);
   painter.setBrush(color);
-  for(const auto& path:paths)painter.drawPath(path);
-  if(name=="run-current") {
-    painter.setPen(QPen(color,1.0,Qt::SolidLine,Qt::RoundCap));
-    painter.drawLine(QPointF(5,18),QPointF(17,18));
+  for (const auto& path : paths)
+    painter.drawPath(path);
+  if (name == "run-current") {
+    painter.setPen(QPen(color, 1.0, Qt::SolidLine, Qt::RoundCap));
+    painter.drawLine(QPointF(5, 18), QPointF(17, 18));
   }
-  if(name=="run-selected") {
-    painter.translate(4.8,5.4);painter.scale(.45,.45);
-    for(const auto& path:detail::fluentPaths(QStringLiteral("play")))painter.drawPath(path);
+  if (name == "run-selected") {
+    painter.translate(4.8, 5.4);
+    painter.scale(.45, .45);
+    for (const auto& path : detail::fluentPaths(QStringLiteral("play")))
+      painter.drawPath(path);
   }
-  painter.restore();return true;
+  painter.restore();
+  return true;
 }
-} // namespace
+}  // namespace
+
 QIcon studioIcon(const QString& name, const QColor& color) {
   QPixmap pixmap(60, 60);
   pixmap.fill(Qt::transparent);
@@ -58,14 +67,15 @@ QIcon studioIcon(const QString& name, const QColor& color) {
   p.scale(3, 3);
   p.setPen(QPen(color, 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
   p.setBrush(Qt::NoBrush);
-  if (drawSelectedToolbarIcon(p,name,color)) {
+  if (drawSelectedToolbarIcon(p, name, color)) {
     // Only the four user-selected toolbar identities override Fluent.
-  } else if (drawFluentIcon(p,name,color)) {
+  } else if (drawFluentIcon(p, name, color)) {
     // Official Fluent 20px filled outlines; preserve data-resource action glyphs.
   } else if (name == "more") {
     p.setBrush(color);
     p.setPen(Qt::NoPen);
-    for (int x : {5, 10, 15}) p.drawEllipse(QPointF(x, 10), 1.2, 1.2);
+    for (int x : {5, 10, 15})
+      p.drawEllipse(QPointF(x, 10), 1.2, 1.2);
   } else if (name == "studio") {
     p.setPen(Qt::NoPen);
     p.setBrush(QColor("#5965df"));
@@ -74,13 +84,22 @@ QIcon studioIcon(const QString& name, const QColor& color) {
     p.setFont(QFont("Segoe UI", 6, QFont::DemiBold));
     p.drawText(QRectF(1, 1, 18, 18), Qt::AlignCenter, "MV");
   } else if (name == "chevronDown" || name == "chevronRight") {
-    if(name=="chevronDown") {p.drawLine(6,8,10,12);p.drawLine(10,12,14,8);}
-    else {p.drawLine(8,6,12,10);p.drawLine(12,10,8,14);}
+    if (name == "chevronDown") {
+      p.drawLine(6, 8, 10, 12);
+      p.drawLine(10, 12, 14, 8);
+    } else {
+      p.drawLine(8, 6, 12, 10);
+      p.drawLine(12, 10, 8, 14);
+    }
   } else if (name == "corner-menu") {
-    p.setPen(Qt::NoPen);p.setBrush(color);
+    p.setPen(Qt::NoPen);
+    p.setBrush(color);
     // Right angle at (17,17), without a native menu arrow over this glyph.
     QPainterPath corner;
-    corner.moveTo(3,17);corner.lineTo(17,3);corner.lineTo(17,17);corner.closeSubpath();
+    corner.moveTo(3, 17);
+    corner.lineTo(17, 3);
+    corner.lineTo(17, 17);
+    corner.closeSubpath();
     p.drawPath(corner);
   } else if (name == "minimize") {
     p.drawLine(5, 11, 15, 11);
@@ -105,10 +124,12 @@ QIcon studioIcon(const QString& name, const QColor& color) {
     p.drawRoundedRect(QRectF(2, 3, 16, 14), 1, 1);
     p.drawLine(8, 3, 8, 17);
   } else if (name == "check-all") {
-    p.drawRoundedRect(QRectF(3,3,12,12),1,1);p.drawPolyline(QPolygonF(QVector<QPointF>{{6,9},{9,12},{14,6}}));
-    p.drawPolyline(QPolygonF(QVector<QPointF>{{6,18},{18,18},{18,6}}));
+    p.drawRoundedRect(QRectF(3, 3, 12, 12), 1, 1);
+    p.drawPolyline(QPolygonF(QVector<QPointF>{{6, 9}, {9, 12}, {14, 6}}));
+    p.drawPolyline(QPolygonF(QVector<QPointF>{{6, 18}, {18, 18}, {18, 6}}));
   } else if (name == "selection-clear") {
-    p.drawRoundedRect(QRectF(3,3,14,14),1,1);p.drawLine(6,10,14,10);
+    p.drawRoundedRect(QRectF(3, 3, 14, 14), 1, 1);
+    p.drawLine(6, 10, 14, 10);
   } else if (name == "plus" || name == "minus") {
     p.drawLine(4, 10, 16, 10);
     if (name == "plus") p.drawLine(10, 4, 10, 16);
@@ -181,8 +202,7 @@ QIcon studioIcon(const QString& name, const QColor& color) {
       p.restore();
     }
   } else {
-    p.drawRoundedRect(QRectF(3, 3, 14, 14), name == "match" ? 0 : 2,
-                      name == "match" ? 0 : 2);
+    p.drawRoundedRect(QRectF(3, 3, 14, 14), name == "match" ? 0 : 2, name == "match" ? 0 : 2);
     if (name == "match") {
       p.drawLine(7, 10, 13, 10);
       p.drawLine(10, 7, 10, 13);
@@ -192,16 +212,14 @@ QIcon studioIcon(const QString& name, const QColor& color) {
   pixmap.setDevicePixelRatio(3);
   return QIcon(pixmap);
 }
+
 void applyAppearance(QApplication& app, bool dark) {
   ensureStudioUiResources();
   app.setStyle(QStyleFactory::create("Fusion"));
   app.setFont(QFont("Microsoft YaHei UI", 9));
-  const QString panel = dark ? "#202632" : "#ffffff",
-                bg = dark ? "#171c26" : "#f3f5f9",
-                soft = dark ? "#262e3c" : "#f7f8fb",
-                line = dark ? "#343e4e" : "#e2e7ef",
-                text = dark ? "#e3eaf4" : "#263349",
-                muted = dark ? "#9eacc1" : "#5f6c80",
+  const QString panel = dark ? "#202632" : "#ffffff", bg = dark ? "#171c26" : "#f3f5f9",
+                soft = dark ? "#262e3c" : "#f7f8fb", line = dark ? "#343e4e" : "#e2e7ef",
+                text = dark ? "#e3eaf4" : "#263349", muted = dark ? "#9eacc1" : "#5f6c80",
                 active = dark ? "#333d66" : "#eef0ff";
   QPalette palette;
   palette.setColor(QPalette::Window, QColor(panel));
@@ -335,6 +353,6 @@ QTabBar::tab:selected{color:#c3cdff;border-bottom-color:#9dacf9;}
 QLabel[filmVerdict="true"][state="OK"]{color:#55c69f;}
 QLabel[filmVerdict="true"][state="NG"]{color:#f08087;}
 QWidget#viewHeader,QWidget#modelToolbar,QWidget#spatialToolbar{background:#202632;}
-)") );
+)"));
 }
 }  // namespace workbench

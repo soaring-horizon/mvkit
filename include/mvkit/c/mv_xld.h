@@ -351,6 +351,18 @@ MV_API MvStatus mv_gen_ellipse_contour_xld(MvObject* ContEllipse, MvTuple Row, M
 MV_API MvStatus mv_fit_ellipse_contour_xld(MvObject Contours, MvTuple Algorithm, MvTuple MaxNumPoints, MvTuple MaxClosureDist, MvTuple ClippingEndPoints, MvTuple VossTabSize, MvTuple Iterations, MvTuple ClippingFactor, MvTuple* Row, MvTuple* Column, MvTuple* Phi, MvTuple* Radius1, MvTuple* Radius2, MvTuple* StartPhi, MvTuple* EndPhi, MvTuple* PointOrder);
 
 /**
+ * @brief Fit one oriented rectangle per XLD contour (regression, huber, tukey).
+ * @details Phi is counterclockwise in radians, Length1/Length2 are half lengths.
+ *          MaxNumPoints is -1 or at least 8. MaxClosureDist and ClippingEndPoints
+ *          are nonnegative. Robust methods use Iterations and ClippingFactor.
+ *          Each side needs an interior sample. Empty input returns empty tuples.
+ */
+MV_API MvStatus mv_fit_rectangle2_contour_xld(MvObject Contours, MvTuple Algorithm,
+    MvTuple MaxNumPoints, MvTuple MaxClosureDist, MvTuple ClippingEndPoints,
+    MvTuple Iterations, MvTuple ClippingFactor, MvTuple* Row, MvTuple* Column,
+    MvTuple* Phi, MvTuple* Length1, MvTuple* Length2, MvTuple* PointOrder);
+
+/**
  * @brief 查询首个轮廓到点的线段最小距离和最大距离。
  *
  * @details Row/Column 等长，不做标量广播；Row 为空或对象数组为空时返回空控制元组。

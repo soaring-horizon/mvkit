@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <core/exception.hpp>
 #include <reconstruction/stereo/census.hpp>
 #include <reconstruction/stereo/cost_semantics.hpp>
 #include <reconstruction/stereo/cost_volume.hpp>
@@ -17,6 +18,13 @@ float prior_float(const core::Image& image, std::size_t row, std::size_t column)
 }
 
 }  // namespace
+
+void StereoAllocationBudget::reserve(std::size_t count, std::size_t bytes_per_item) {
+  if (count > remaining / bytes_per_item)
+    throw core::Exception(core::Status::LimitExceeded, "binocular_disparity_ms",
+                          "stereo workspace budget exceeded; reduce image size or disparity range");
+  remaining -= count * bytes_per_item;
+}
 
 bool disparity_label_allowed(const core::Image* coarse_prior, int disparity_offset, std::size_t row,
                              std::size_t column, int disparity) {
@@ -76,7 +84,8 @@ PixelBand pixel_disparity_band(const core::Image* coarse_prior, int disparity_of
 CostVolume build_cost_volume(const core::Image& left, const core::Image& right, int min_disparity,
                              int max_disparity, StereoSimilarity similarity,
                              const core::Image* coarse_prior, int disparity_offset,
-                             std::pmr::memory_resource* memory, CostStorage storage) {
+                             std::pmr::memory_resource* memory, CostStorage storage,
+                             StereoAllocationBudget budget, bool aggregate) {
   CostVolume volume{memory};
   volume.width = left.width();
   volume.height = left.height();
@@ -87,11 +96,14 @@ CostVolume build_cost_volume(const core::Image& left, const core::Image& right, 
   const std::size_t right_width = right.width();
   const std::size_t pixels = width * height;
   const bool sad = similarity == StereoSimilarity::Sad;
+  // Bound the worst label count before accumulating per-pixel band offsets.
+  StereoAllocationBudget{}.reserve(pixels, disparities);
 
   std::pmr::vector<PixelBand> bands{memory};
   bool any_narrow = false;
   std::size_t stored = 0;
   if (coarse_prior != nullptr) {
+    budget.reserve(pixels, sizeof(PixelBand));
     bands.resize(pixels);
     for (std::size_t row = 0; row < height; ++row) {
       for (std::size_t column = 0; column < width; ++column) {
@@ -107,11 +119,15 @@ CostVolume build_cost_volume(const core::Image& left, const core::Image& right, 
   }
   volume.is_banded = storage == CostStorage::Auto && any_narrow;
   if (volume.is_banded) {
+    if (aggregate) budget.reserve(pixels, sizeof(PixelBand));
     volume.bands = std::move(bands);
   } else {
     stored = pixels * disparities;
     bands.clear();
   }
+  // The original cost and the aggregated labels coexist during SGM.
+  budget.reserve(stored, (sad ? sizeof(std::int32_t) : sizeof(std::uint8_t)) +
+                             (aggregate ? sizeof(std::int32_t) : 0));
 
   if (sad) {
     volume.labels.assign(stored, kStereoBadCost);

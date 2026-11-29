@@ -125,11 +125,17 @@ core::Image JpegCodec::decode(InputStream& stream, const DecodeOptions& options)
   if (probe.color_space == JCS_CMYK || probe.color_space == JCS_YCCK) {
     throw core::Exception(core::Status::Unsupported, "JpegCodec::decode", "CMYK/YCCK JPEG is not supported in ImageIO v1");
   }
+  if (probe.color_space != JCS_GRAYSCALE && probe.color_space != JCS_RGB &&
+      probe.color_space != JCS_YCbCr) {
+    throw core::Exception(core::Status::Unsupported, "JpegCodec::decode", "JPEG input color space is not supported");
+  }
 
+  const bool grayscale = probe.color_space == JCS_GRAYSCALE;
+  const int channels = grayscale ? 1 : 3;
   const auto decoded_size = checked_image_bytes(
       probe.width,
       probe.height,
-      probe.color_space == JCS_GRAYSCALE ? 1u : 3u,
+      static_cast<std::size_t>(channels),
       options.limits);
   auto* raw = static_cast<unsigned char*>(std::malloc(decoded_size));
   if (raw == nullptr) {
@@ -147,14 +153,18 @@ core::Image JpegCodec::decode(InputStream& stream, const DecodeOptions& options)
     throw core::Exception(core::Status::DecodeError, "JpegCodec::decode", error.message[0] ? error.message : "JPEG decode failed");
   }
 
-  const bool grayscale = probe.color_space == JCS_GRAYSCALE;
   jpeg_create_decompress(&cinfo);
   jpeg_mem_src(&cinfo, compressed.data(), static_cast<unsigned long>(compressed.size()));
   (void)jpeg_read_header(&cinfo, TRUE);
   cinfo.out_color_space = grayscale ? JCS_GRAYSCALE : JCS_RGB;
   jpeg_start_decompress(&cinfo);
-  const std::size_t row_bytes =
-      static_cast<std::size_t>(cinfo.output_width) * static_cast<std::size_t>(cinfo.output_components);
+  if (cinfo.output_width != probe.width || cinfo.output_height != probe.height ||
+      cinfo.output_components != channels) {
+    jpeg_destroy_decompress(&cinfo);
+    std::free(raw);
+    throw core::Exception(core::Status::DecodeError, "JpegCodec::decode", "unexpected JPEG output layout");
+  }
+  const auto row_bytes = probe.width * static_cast<std::size_t>(channels);
   while (cinfo.output_scanline < cinfo.output_height) {
     JSAMPROW row = raw + static_cast<std::size_t>(cinfo.output_scanline) * row_bytes;
     if (jpeg_read_scanlines(&cinfo, &row, 1) != 1) {

@@ -5,6 +5,7 @@ class QApplication;
 #include <QColor>
 #include <QIcon>
 #include <QString>
+
 namespace workbench {
 void applyAppearance(QApplication& app, bool dark = false);
 QIcon studioIcon(const QString& name, const QColor& color = QColor("#748197"));

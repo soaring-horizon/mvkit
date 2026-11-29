@@ -18,18 +18,21 @@ class RangeForm final : public QFormLayout {
     setRowWrapPolicy(QFormLayout::WrapLongRows);
     setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   }
+
   void addRow(const QString& name, QWidget* field) {
     auto* label = new QLabel(name, parentWidget());
     label->setBuddy(field);
-    if(field->accessibleName().isEmpty())field->setAccessibleName(name);
-    if(field->accessibleDescription().isEmpty())field->setAccessibleDescription(field->toolTip());
+    if (field->accessibleName().isEmpty()) field->setAccessibleName(name);
+    if (field->accessibleDescription().isEmpty()) field->setAccessibleDescription(field->toolTip());
     rows_.append({label, field});
     QFormLayout::addRow(label, field);
   }
+
   void addRow(QWidget* field) {
     rows_.append({nullptr, field});
     QFormLayout::addRow(field);
   }
+
   void refreshRows() {
     while (rowCount()) {
       const auto row = takeRow(0);
@@ -53,8 +56,10 @@ class RangeForm final : public QFormLayout {
     QWidget* label;
     QWidget* field;
   };
+
   QVector<Row> rows_;
 };
+
 // Numeric settings use up to two labeled fields per row. Narrow dock panels
 // fall back to one column instead of squeezing values or adding scroll bars.
 class ParameterGrid final : public QWidget {
@@ -66,9 +71,11 @@ class ParameterGrid final : public QWidget {
     grid_->setVerticalSpacing(8);
     grid_->setSizeConstraint(QLayout::SetNoConstraint);
   }
+
   QSize minimumSizeHint() const override {
     return QSize(columnMinimum(), grid_->minimumSize().height());
   }
+
   void addField(const QString& name, QWidget* input) {
     auto* cell = new QWidget(this);
     auto* stack = new QVBoxLayout(cell);
@@ -79,8 +86,8 @@ class ParameterGrid final : public QWidget {
     label->setToolTip(name);
     label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     label->setBuddy(input);
-    if(input->accessibleName().isEmpty())input->setAccessibleName(name);
-    if(input->accessibleDescription().isEmpty())input->setAccessibleDescription(input->toolTip());
+    if (input->accessibleName().isEmpty()) input->setAccessibleName(name);
+    if (input->accessibleDescription().isEmpty()) input->setAccessibleDescription(input->toolTip());
     input->setParent(cell);
     input->setMinimumWidth(0);
     input->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -90,13 +97,17 @@ class ParameterGrid final : public QWidget {
     reflow(true);
   }
 
-  void setFieldVisible(QWidget* input,bool visible) {
-    auto* cell=input->parentWidget();
-    if(cells_.contains(cell) && cell->isHidden()==visible){cell->setVisible(visible);reflow(true);}
+  void setFieldVisible(QWidget* input, bool visible) {
+    auto* cell = input->parentWidget();
+    if (cells_.contains(cell) && cell->isHidden() == visible) {
+      cell->setVisible(visible);
+      reflow(true);
+    }
   }
+
   bool hasFields() const { return !cells_.isEmpty(); }
 
-protected:
+ protected:
   void resizeEvent(QResizeEvent* event) override {
     QWidget::resizeEvent(event);
     reflow(false);
@@ -105,23 +116,28 @@ protected:
  private:
   void reflow(bool force) {
     const int threshold = qMax(360, columnMinimum() * 2 + 10);
-    QVector<QWidget*> visible;for(auto* cell:cells_)if(!cell->isHidden())visible.append(cell);
+    QVector<QWidget*> visible;
+    for (auto* cell : cells_)
+      if (!cell->isHidden()) visible.append(cell);
     const int columns = visible.size() > 1 && width() >= threshold ? 2 : 1;
     if (!force && columns == columns_) return;
     columns_ = columns;
-    while (auto* item = grid_->takeAt(0)) delete item;
+    while (auto* item = grid_->takeAt(0))
+      delete item;
     grid_->setColumnStretch(0, 1);
     grid_->setColumnStretch(1, columns == 2 ? 1 : 0);
     for (int i = 0; i < visible.size(); ++i)
       grid_->addWidget(visible[i], i / columns, i % columns);
     updateGeometry();
   }
+
   int columnMinimum() const {
     int minimum = 130;
-    for (auto* cell : cells_)if(!cell->isHidden())
-      minimum = qMax(minimum, cell->minimumSizeHint().width());
+    for (auto* cell : cells_)
+      if (!cell->isHidden()) minimum = qMax(minimum, cell->minimumSizeHint().width());
     return minimum;
   }
+
   QGridLayout* grid_ = nullptr;
   QVector<QWidget*> cells_;
   int columns_ = 0;

@@ -8,6 +8,7 @@ namespace workbench {
 struct SampleProject {
   QString id, title, bundle, project, flow, steps, expected;
 };
+
 QVector<SampleProject> sampleProjects();
 QString bundledSampleProject(const QString& id);
 bool isBundledSamplePath(const QString& path);

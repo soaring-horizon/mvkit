@@ -29,7 +29,8 @@ std::string path_string(std::string_view path, const char* op) {
 }
 
 std::string ascii_lower(std::string text) {
-  for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  for (char& c : text)
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   return text;
 }
 
@@ -59,7 +60,8 @@ std::vector<std::string> split(const std::string& line) {
   std::vector<std::string> tokens;
   std::istringstream ss(line);
   std::string token;
-  while (ss >> token) tokens.push_back(std::move(token));
+  while (ss >> token)
+    tokens.push_back(std::move(token));
   return tokens;
 }
 
@@ -177,11 +179,13 @@ size_t native_count(std::istream& in, const char* op, size_t limit = 10000000) {
     fail(core::Status::DecodeError, op, "invalid count");
   }
 }
+
 double native_real(std::istream& in, const char* op) {
   std::string token;
   if (!(in >> token)) fail(core::Status::DecodeError, op, "truncated number");
   return ascii_number(token, op);
 }
+
 void write_native(std::string_view path, const ObjectModel3DData& m) {
   constexpr auto op = "write_object_model_3d";
   if (m.points.size() > 10000000 || m.triangles.size() > 20000000 || m.lines.size() > 20000000)
@@ -216,43 +220,54 @@ void write_native(std::string_view path, const ObjectModel3DData& m) {
     out << '\n';
   }
   out << m.triangles.size() << '\n';
-  for (const auto& t : m.triangles) out << t[0] << ' ' << t[1] << ' ' << t[2] << '\n';
+  for (const auto& t : m.triangles)
+    out << t[0] << ' ' << t[1] << ' ' << t[2] << '\n';
   out << static_cast<int>(m.primitive_kind) << '\n';
-  for (double v : m.plane) out << v << ' ';
+  for (double v : m.plane)
+    out << v << ' ';
   out << m.primitive_rms << ' ' << m.primitive_num_inliers << '\n';
-  for (double v : m.primitive) out << v << ' ';
+  for (double v : m.primitive)
+    out << v << ' ';
   out << m.fit_iterations << ' ' << m.fit_converged << ' ' << m.information_ratio << '\n';
   out << m.source_indices.size() << '\n';
-  for (auto i : m.source_indices) out << i << ' ';
+  for (auto i : m.source_indices)
+    out << i << ' ';
   out << '\n';
   out << m.voxel_counts.size() << '\n';
-  for (auto i : m.voxel_counts) out << i << ' ';
+  for (auto i : m.voxel_counts)
+    out << i << ' ';
   out << '\n';
   out << m.input_to_sample.size() << '\n';
-  for (auto i : m.input_to_sample) out << i << ' ';
+  for (auto i : m.input_to_sample)
+    out << i << ' ';
   out << '\n';
   if (topology) out << quality << '\n';
   if (quality) {
     const auto write_attribute = [&](const auto& values) {
       out << values.size() << '\n';
-      for (auto v : values) out << static_cast<unsigned>(v) << ' ';
+      for (auto v : values)
+        out << static_cast<unsigned>(v) << ' ';
       out << '\n';
     };
     write_attribute(m.observed_valid);
     write_attribute(m.filled);
     write_attribute(m.quality_reason);
     out << m.depth_uncertainty.size() << '\n';
-    for (float v : m.depth_uncertainty) out << v << ' ';
+    for (float v : m.depth_uncertainty)
+      out << v << ' ';
     out << '\n';
   }
   if (topology) {
     out << m.mapping_width << ' ' << m.mapping_height << ' ' << m.triangles_are_polygons << '\n';
     out << m.lines.size() << '\n';
-    for (const auto& line : m.lines) out << line[0] << ' ' << line[1] << '\n';
+    for (const auto& line : m.lines)
+      out << line[0] << ' ' << line[1] << '\n';
   }
   if (rich) {
     out << static_cast<bool>(m.primitive_support) << '\n';
-    const auto point = [&](Point3d p) { out << p.x << ' ' << p.y << ' ' << p.z << '\n'; };
+    const auto point = [&](Point3d p) {
+      out << p.x << ' ' << p.y << ' ' << p.z << '\n';
+    };
     if (m.primitive_support) {
       const auto& s = *m.primitive_support;
       point(s.origin);
@@ -261,16 +276,19 @@ void write_native(std::string_view path, const ObjectModel3DData& m) {
       point(s.axis_z);
       out << s.cylinder_extent[0] << ' ' << s.cylinder_extent[1] << '\n';
       out << s.plane_boundary.size() << '\n';
-      for (auto p : s.plane_boundary) point(p);
+      for (auto p : s.plane_boundary)
+        point(p);
     }
     out << (attributes ? attributes->values.size() : 0) << '\n';
     if (attributes)
       for (const auto& [name, values] : attributes->values) {
-        if (name.size() < 2 || name.size() > 4096 || (name[0] != '&' && name != "original_point_indices") ||
+        if (name.size() < 2 || name.size() > 4096 ||
+            (name[0] != '&' && name != "original_point_indices") ||
             name.find('\0') != std::string::npos)
           fail(core::Status::InvalidArgument, op, "invalid extended attribute name");
         out << std::quoted(name) << ' ' << values.size() << '\n';
-        for (auto value : values) out << value << ' ';
+        for (auto value : values)
+          out << value << ' ';
         out << '\n';
       }
   }
@@ -278,6 +296,7 @@ void write_native(std::string_view path, const ObjectModel3DData& m) {
   out.flush();
   if (!out) fail(core::Status::IoError, op, "failed writing native model");
 }
+
 ObjectModel3DData read_native(std::istream& in, double scale, int version) {
   constexpr auto op = "read_object_model_3d";
   ObjectModel3DData m;
@@ -286,11 +305,13 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
   m.height = native_count(in, op);
   const bool valid = native_count(in, op, 1) != 0, confidence = native_count(in, op, 1) != 0,
              normals = native_count(in, op, 1) != 0;
-  if ((m.width == 0) != (m.height == 0) || (m.width && (m.height > n / m.width || m.width * m.height != n)))
+  if ((m.width == 0) != (m.height == 0) ||
+      (m.width && (m.height > n / m.width || m.width * m.height != n)))
     fail(core::Status::DecodeError, op, "invalid organized dimensions");
   // 每解码一条记录再扩容，截断文件不能强制按声明数量分配。
   for (size_t i = 0; i < n; ++i) {
-    Point3d p{native_real(in, op) * scale, native_real(in, op) * scale, native_real(in, op) * scale};
+    Point3d p{native_real(in, op) * scale, native_real(in, op) * scale,
+              native_real(in, op) * scale};
     const auto v = valid ? native_count(in, op, 1) : 1;
     if (v && (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)))
       fail(core::Status::DecodeError, op, "invalid valid-point coordinates");
@@ -298,7 +319,8 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
     if (valid) m.valid.push_back(static_cast<uint8_t>(v));
     if (confidence) {
       const double c = native_real(in, op);
-      if (!std::isfinite(c) || c < 0 || c > 1) fail(core::Status::DecodeError, op, "invalid confidence");
+      if (!std::isfinite(c) || c < 0 || c > 1)
+        fail(core::Status::DecodeError, op, "invalid confidence");
       m.confidence.push_back(static_cast<float>(c));
     }
     if (normals) {
@@ -334,7 +356,8 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
       if (!std::isfinite(v)) fail(core::Status::DecodeError, op, "invalid primitive");
     }
     if (m.primitive_kind == PrimitiveKind::Sphere || m.primitive_kind == PrimitiveKind::Cylinder) {
-      for (size_t i = 0; i < 3; ++i) m.primitive[i] *= scale;
+      for (size_t i = 0; i < 3; ++i)
+        m.primitive[i] *= scale;
       m.primitive[m.primitive_kind == PrimitiveKind::Sphere ? 3 : 6] *= scale;
     }
     m.fit_iterations = native_count(in, op, 10000);
@@ -367,8 +390,8 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
       const auto count = native_count(in, op);
       if (count != n) fail(core::Status::DecodeError, op, "invalid quality count");
       for (size_t i = 0; i < count; ++i)
-        values.push_back(
-            static_cast<typename std::decay_t<decltype(values)>::value_type>(native_count(in, op, limit)));
+        values.push_back(static_cast<typename std::decay_t<decltype(values)>::value_type>(
+            native_count(in, op, limit)));
     };
     read_attribute(m.observed_valid, 1);
     read_attribute(m.filled, 1);
@@ -409,7 +432,8 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
       s->axis_z = point(1);
       s->cylinder_extent = {native_real(in, op) * scale, native_real(in, op) * scale};
       const auto count = native_count(in, op);
-      for (size_t i = 0; i < count; ++i) s->plane_boundary.push_back(point(scale));
+      for (size_t i = 0; i < count; ++i)
+        s->plane_boundary.push_back(point(scale));
       m.primitive_support = std::move(s);
     }
     const auto count = native_count(in, op, 10000);
@@ -419,22 +443,26 @@ ObjectModel3DData read_native(std::istream& in, double scale, int version) {
     for (size_t i = 0; i < count; ++i) {
       std::string name;
       if (!(in >> std::quoted(name)) || name.size() < 2 || name.size() > 4096 ||
-          (name[0] != '&' && name != "original_point_indices") || name.find('\0') != std::string::npos ||
-          !seen.insert(name).second)
+          (name[0] != '&' && name != "original_point_indices") ||
+          name.find('\0') != std::string::npos || !seen.insert(name).second)
         fail(core::Status::DecodeError, op, "invalid extended attribute name");
       const auto length = native_count(in, op);
-      if (length != n) fail(core::Status::DecodeError, op, "extended attribute point count mismatch");
+      if (length != n)
+        fail(core::Status::DecodeError, op, "extended attribute point count mismatch");
       std::vector<double> column;
-      for (size_t j = 0; j < length; ++j) column.push_back(native_real(in, op));
+      for (size_t j = 0; j < length; ++j)
+        column.push_back(native_real(in, op));
       names.push_back(std::move(name));
       values.push_back(std::move(column));
     }
     std::vector<PointAttributes::Update> updates;
-    for (size_t i = 0; i < count; ++i) updates.push_back({names[i], values[i]});
+    for (size_t i = 0; i < count; ++i)
+      updates.push_back({names[i], values[i]});
     if (count) m.point_attributes.Replace(updates);
   }
   std::string end;
-  if (!(in >> end) || end != "END") fail(core::Status::DecodeError, op, "missing native model footer");
+  if (!(in >> end) || end != "END")
+    fail(core::Status::DecodeError, op, "missing native model footer");
   in >> std::ws;
   if (!in.eof()) fail(core::Status::DecodeError, op, "trailing native model data");
   validate_object_model_3d(m);
@@ -510,8 +538,8 @@ void write_object_model_3d(std::string_view path, std::string_view file_type,
 ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
   constexpr auto op = "read_object_model_3d";
   if (!std::isfinite(scale) || scale <= 0.0) {
-    throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, "Scale", -1,
-                          "scale must be finite and positive");
+    throw core::Exception(core::Status::InvalidArgument, core::ErrorCode::InvalidValue, op, "Scale",
+                          -1, "scale must be finite and positive");
   }
   auto in = open_in(path_string(path, op), op);
   const auto magic = next_line(in, op);
@@ -539,7 +567,8 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
     if (tokens.empty()) continue;
     if (tokens[0] == "comment" || tokens[0] == "obj_info") continue;
     if (tokens[0] == "format") {
-      if (tokens.size() != 3 || seen_format) fail(core::Status::DecodeError, op, "invalid PLY format line");
+      if (tokens.size() != 3 || seen_format)
+        fail(core::Status::DecodeError, op, "invalid PLY format line");
       seen_format = true;
       if (tokens[2] != "1.0") fail(core::Status::Unsupported, op, "unsupported PLY version");
       if (tokens[1] == "ascii")
@@ -605,8 +634,10 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
       property.type = parse_ply_type(tokens[1], op);
       property.name = tokens[2];
       for (const auto& existing : vertex_properties)
-        if (existing.name == property.name) fail(core::Status::DecodeError, op, "duplicate vertex property");
-      if (vertex_properties.size() >= 64) fail(core::Status::LimitExceeded, op, "too many vertex properties");
+        if (existing.name == property.name)
+          fail(core::Status::DecodeError, op, "duplicate vertex property");
+      if (vertex_properties.size() >= 64)
+        fail(core::Status::LimitExceeded, op, "too many vertex properties");
       vertex_properties.push_back(std::move(property));
       continue;
     }
@@ -649,10 +680,12 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
     else if (name == "depth_uncertainty")
       isigma = i;
   }
-  if (ix < 0 || iy < 0 || iz < 0) fail(core::Status::DecodeError, op, "PLY vertex must have x, y and z");
+  if (ix < 0 || iy < 0 || iz < 0)
+    fail(core::Status::DecodeError, op, "PLY vertex must have x, y and z");
   if ((inx >= 0 || iny >= 0 || inz >= 0) && (inx < 0 || iny < 0 || inz < 0))
     fail(core::Status::DecodeError, op, "incomplete PLY normals");
-  if ((iobserved >= 0 || ifilled >= 0 || ireason >= 0) && (iobserved < 0 || ifilled < 0 || ireason < 0))
+  if ((iobserved >= 0 || ifilled >= 0 || ireason >= 0) &&
+      (iobserved < 0 || ifilled < 0 || ireason < 0))
     fail(core::Status::DecodeError, op, "incomplete PLY reconstruction quality");
   if (face_count && !face_property) fail(core::Status::DecodeError, op, "missing face property");
   auto binary_value = [&](PlyType type) {
@@ -660,7 +693,8 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
     const auto size = ply_type_size(type);
     in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size));
     if (!in) fail(core::Status::DecodeError, op, "truncated binary PLY");
-    if constexpr (std::endian::native == std::endian::big) std::reverse(bytes.begin(), bytes.begin() + size);
+    if constexpr (std::endian::native == std::endian::big)
+      std::reverse(bytes.begin(), bytes.begin() + size);
     return ply_type_to_double(type, bytes.data());
   };
   auto attribute_index = [&](double value, bool positive) {
@@ -674,10 +708,13 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
   for (size_t i = 0; i < vertex_count; ++i) {
     if (format == PlyFormat::Ascii) {
       const auto tokens = split(next_line(in, op));
-      if (tokens.size() != values.size()) fail(core::Status::DecodeError, op, "invalid PLY vertex record");
-      for (size_t j = 0; j < values.size(); ++j) values[j] = ascii_number(tokens[j], op);
+      if (tokens.size() != values.size())
+        fail(core::Status::DecodeError, op, "invalid PLY vertex record");
+      for (size_t j = 0; j < values.size(); ++j)
+        values[j] = ascii_number(tokens[j], op);
     } else
-      for (size_t j = 0; j < values.size(); ++j) values[j] = binary_value(vertex_properties[j].type);
+      for (size_t j = 0; j < values.size(); ++j)
+        values[j] = binary_value(vertex_properties[j].type);
     Point3d point{values[ix] * scale, values[iy] * scale, values[iz] * scale};
     if (!std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z))
       fail(core::Status::DecodeError, op, "nonfinite PLY coordinates");
@@ -723,11 +760,13 @@ ObjectModel3DData read_object_model_3d(std::string_view path, double scale) {
       count = ascii_number(tokens[0], op);
       if (count != 3) fail(core::Status::Unsupported, op, "only triangle PLY faces are supported");
       if (tokens.size() != 4) fail(core::Status::DecodeError, op, "invalid triangle record");
-      for (size_t j = 0; j < 3; ++j) indices[j] = ascii_number(tokens[j + 1], op);
+      for (size_t j = 0; j < 3; ++j)
+        indices[j] = ascii_number(tokens[j + 1], op);
     } else {
       count = binary_value(face_size_type);
       if (count != 3) fail(core::Status::Unsupported, op, "only triangle PLY faces are supported");
-      for (auto& index : indices) index = binary_value(face_index_type);
+      for (auto& index : indices)
+        index = binary_value(face_index_type);
     }
     std::array<uint32_t, 3> triangle{};
     for (size_t j = 0; j < 3; ++j) {

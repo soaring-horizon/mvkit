@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <array>
-#include <calibration/calibration/homography.hpp>
-#include <calibration/calibration/initialize.hpp>
+#include <calibration/camera_calib/homography.hpp>
+#include <calibration/camera_calib/initialize.hpp>
 #include <calibration/camera_model.hpp>
 #include <calibration/camera_parameters.hpp>
 #include <calibration/estimation.hpp>

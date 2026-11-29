@@ -3,6 +3,31 @@
 #include "xld_fit_controls.hpp"
 #include "control_operator_outputs.hpp"
 
+extern "C" ::MvStatus mv_fit_rectangle2_contour_xld(
+    ::MvObject Contours, ::MvTuple Algorithm, ::MvTuple MaxNumPoints,
+    ::MvTuple MaxClosureDist, ::MvTuple ClippingEndPoints, ::MvTuple Iterations,
+    ::MvTuple ClippingFactor, ::MvTuple* Row, ::MvTuple* Column, ::MvTuple* Phi,
+    ::MvTuple* Length1, ::MvTuple* Length2, ::MvTuple* PointOrder) {
+  return mv::c_api::translate([&] {
+    constexpr auto op = "fit_rectangle2_contour_xld";
+    mv::c_api::ControlOutputs<6> output(op, {Row, Column, Phi, Length1, Length2, PointOrder});
+    const auto contours = mv::c_api::xld_fit::contours(Contours, op);
+    if (contours.contour_count()) {
+      const auto settings = mv::c_api::xld_fit::rectangle(
+          Algorithm, MaxNumPoints, MaxClosureDist, ClippingEndPoints, Iterations, ClippingFactor, op);
+      for (const auto& result : mv::xld::fit_rectangle2_contour_xld(contours, settings)) {
+        output[0].append(result.row);
+        output[1].append(result.column);
+        output[2].append(result.phi);
+        output[3].append(result.length1);
+        output[4].append(result.length2);
+        output[5].append(result.point_order == mv::xld::PointOrder::Positive ? "positive" : "negative");
+      }
+    }
+    output.Commit();
+  });
+}
+
 extern "C" ::MvStatus mv_fit_line_contour_xld(
     ::MvObject Contours, ::MvTuple Algorithm, ::MvTuple MaxNumPoints, ::MvTuple ClippingEndPoints,
     ::MvTuple Iterations, ::MvTuple ClippingFactor, ::MvTuple* RowBegin, ::MvTuple* ColBegin,

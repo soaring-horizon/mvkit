@@ -8,47 +8,57 @@
 #include <string_view>
 #include <type_traits>
 #include <vector>
+
 namespace mv::reconstruction {
 namespace {
 constexpr std::string_view op = "mv_binocular_disparity";
+
 [[noreturn]] void fail(std::string_view parameter, core::ErrorCode code, std::string_view message) {
-  throw core::Exception(
-      code == core::ErrorCode::InvalidType ? core::Status::TypeMismatch : core::Status::InvalidArgument, code,
-      op, parameter, -1, message);
+  throw core::Exception(code == core::ErrorCode::InvalidType ? core::Status::TypeMismatch
+                                                             : core::Status::InvalidArgument,
+                        code, op, parameter, -1, message);
 }
+
 core::Value scalar(const core::Tuple& tuple, std::string_view name) {
   if (tuple.size() != 1)
     fail(name, core::ErrorCode::InvalidCardinality, "exactly one control value required");
   return tuple.at(0);
 }
+
 std::int64_t integer(const core::Tuple& tuple, std::string_view name) {
   auto v = scalar(tuple, name);
   if (v.kind() != core::ValueKind::Int64)
     fail(name, core::ErrorCode::InvalidType, "integer control value required");
   return v.as_int64();
 }
+
 double number(const core::Tuple& tuple, std::string_view name) {
   auto v = scalar(tuple, name);
   if (v.kind() != core::ValueKind::Int64 && v.kind() != core::ValueKind::Real64)
     fail(name, core::ErrorCode::InvalidType, "numeric control value required");
   return v.as_real64();
 }
+
 std::string_view text(const core::Tuple& tuple, std::string_view name) {
   auto v = scalar(tuple, name);
   if (v.kind() != core::ValueKind::String)
     fail(name, core::ErrorCode::InvalidType, "string control value required");
   return tuple.string_view(0);
 }
+
 std::int64_t disparity(const core::Tuple& tuple, std::string_view name) {
   auto v = number(tuple, name);
   if (!std::isfinite(v) || v < -32768 || v > 32767)
     fail(name, core::ErrorCode::InvalidValue, "disparity must be in [-32768,32767]");
   return static_cast<std::int64_t>(std::llround(v));
 }
+
 struct Plane {
   int width{}, height{};
   std::vector<std::uint8_t> pixels, domain;
+
   Plane(int w, int h) : width(w), height(h), pixels(std::size_t(w) * h), domain(pixels.size()) {}
+
   explicit Plane(const core::Image& image) {
     if (image.empty() || image.channel_count() == 0 || image.pixel_type() != core::PixelType::UInt8)
       fail("ImageRect", core::ErrorCode::InvalidType, "byte image required");
@@ -60,23 +70,30 @@ struct Plane {
     pixels.resize(std::size_t(width) * height);
     domain.resize(pixels.size());
     for (int y = 0; y < height; ++y)
-      std::copy_n(static_cast<const std::uint8_t*>(image.data()) + std::size_t(y) * image.stride(), width,
-                  pixels.data() + std::size_t(y) * width);
+      std::copy_n(static_cast<const std::uint8_t*>(image.data()) + std::size_t(y) * image.stride(),
+                  width, pixels.data() + std::size_t(y) * width);
     const auto region = image.domain();
     for (const auto& run : region.runs())
       for (auto x = std::max<std::int64_t>(0, run.col_begin);
            x <= std::min<std::int64_t>(width - 1, run.col_end); ++x)
-        if (run.row >= 0 && run.row < height) domain[std::size_t(run.row) * width + std::size_t(x)] = 1;
+        if (run.row >= 0 && run.row < height)
+          domain[std::size_t(run.row) * width + std::size_t(x)] = 1;
   }
 };
+
 template <class Sum>
 struct PrefixIntegral {
   using value_type = Sum;
   int stride{};
   std::vector<Sum> sum;
+
   PrefixIntegral(int w, int h) : stride(w + 1), sum(std::size_t(w + 1) * (h + 1)) {}
+
   template <class Fn>
-  PrefixIntegral(int w, int h, Fn value) : PrefixIntegral(w, h) { fill(w, h, value); }
+  PrefixIntegral(int w, int h, Fn value) : PrefixIntegral(w, h) {
+    fill(w, h, value);
+  }
+
   template <class Fn>
   void fill(int w, int h, Fn value) {
     // 每层覆盖全部内点，首行/首列始终为零；视差层之间复用同一缓冲。
@@ -88,28 +105,39 @@ struct PrefixIntegral {
       }
     }
   }
+
   double box(int y, int x, int hx, int hy) const {
-    auto at = [&](int r, int c) { return sum[std::size_t(r) * stride + c]; };
+    auto at = [&](int r, int c) {
+      return sum[std::size_t(r) * stride + c];
+    };
     // 无符号差分按模运算，最终窗口和非负且不超过总和，因此转换前结果仍精确。
     return static_cast<double>(at(y + hy + 1, x + hx + 1) - at(y - hy, x + hx + 1) -
                                at(y + hy + 1, x - hx) + at(y - hy, x - hx));
   }
 };
+
 using Integral = PrefixIntegral<double>;
+
 struct Statistics {
   Integral sum, squares;
+
   Statistics(const Plane& p)
-      : sum(p.width, p.height, [&](int y, int x) { return double(p.pixels[std::size_t(y) * p.width + x]); }),
+      : sum(p.width, p.height,
+            [&](int y, int x) {
+              return double(p.pixels[std::size_t(y) * p.width + x]);
+            }),
         squares(p.width, p.height, [&](int y, int x) {
           double v = p.pixels[std::size_t(y) * p.width + x];
           return v * v;
         }) {}
 };
+
 struct Matches {
   std::vector<int> disparity;
   std::vector<float> score;
   std::vector<std::uint8_t> valid;
 };
+
 float evaluate(double a, double b, double aa, double bb, double ab, double cost, double area,
                ClassicDisparityParameters::Method method) {
   if (method != ClassicDisparityParameters::Method::Ncc)
@@ -118,6 +146,7 @@ float evaluate(double a, double b, double aa, double bb, double ab, double cost,
   if (va <= 0 || vb <= 0) return -1.f;
   return static_cast<float>(std::clamp((ab - a * b / area) / std::sqrt(va * vb), -1., 1.));
 }
+
 Matches match(const Plane& a, const Plane& b, const ClassicDisparityParameters& p,
               const Matches* seeds = nullptr, int seed_width = 0, int seed_height = 0) {
   const int hx = static_cast<int>(p.mask_width / 2), hy = static_cast<int>(p.mask_height / 2);
@@ -127,9 +156,13 @@ Matches match(const Plane& a, const Plane& b, const ClassicDisparityParameters& 
   // 非恒定窗口方差至少 (A-1)/A^2，
   // 远大于 Double 消减误差，恒定窗口则恰为零。阈值<=0 的 SAD/SSD 不消费这些统计。
   const bool need_statistics = ncc || p.texture_threshold > 0 || area > 1048576. ||
-      a.pixels.size() > (std::size_t{1} << 26) || b.pixels.size() > (std::size_t{1} << 26);
+                               a.pixels.size() > (std::size_t{1} << 26) ||
+                               b.pixels.size() > (std::size_t{1} << 26);
   std::optional<Statistics> sa, sb;
-  if (need_statistics) { sa.emplace(a); sb.emplace(b); }
+  if (need_statistics) {
+    sa.emplace(a);
+    sb.emplace(b);
+  }
   Matches result;
   result.disparity.resize(a.pixels.size());
   result.score.resize(a.pixels.size());
@@ -160,15 +193,18 @@ Matches match(const Plane& a, const Plane& b, const ClassicDisparityParameters& 
       costs.fill(a.width, a.height, [&](int y, int x) -> Sum {
         const int q = x + d;
         if (q < 0 || q >= b.width) return Sum{};
-        const auto u = a.pixels[std::size_t(y) * a.width + x], v = b.pixels[std::size_t(y) * b.width + q];
+        const auto u = a.pixels[std::size_t(y) * a.width + x],
+                   v = b.pixels[std::size_t(y) * b.width + q];
         if constexpr (std::is_integral_v<Sum>) {
           const int difference = int(u) - int(v);
           return static_cast<Sum>(p.method == ClassicDisparityParameters::Method::Sad
-                                      ? std::abs(difference) : difference * difference);
+                                      ? std::abs(difference)
+                                      : difference * difference);
         } else {
           const double du = u, dv = v;
-          return ncc ? du * dv : p.method == ClassicDisparityParameters::Method::Sad
-                                    ? std::abs(du - dv) : (du - dv) * (du - dv);
+          return ncc                                                   ? du * dv
+                 : p.method == ClassicDisparityParameters::Method::Sad ? std::abs(du - dv)
+                                                                       : (du - dv) * (du - dv);
         }
       });
       for (int y = hy; y < a.height - hy; ++y)
@@ -177,8 +213,10 @@ Matches match(const Plane& a, const Plane& b, const ClassicDisparityParameters& 
           if (!a.domain[i] || !b.domain[j] || d < minimum[i] || d > maximum[i]) continue;
           double asum = 0, bsum = 0, asq = 0, bsq = 0;
           if (need_statistics) {
-            asum = sa->sum.box(y, x, hx, hy); bsum = sb->sum.box(y, x + d, hx, hy);
-            asq = sa->squares.box(y, x, hx, hy); bsq = sb->squares.box(y, x + d, hx, hy);
+            asum = sa->sum.box(y, x, hx, hy);
+            bsum = sb->sum.box(y, x + d, hx, hy);
+            asq = sa->squares.box(y, x, hx, hy);
+            bsq = sb->squares.box(y, x + d, hx, hy);
             if (asq / area - (asum / area) * (asum / area) < p.texture_threshold ||
                 bsq / area - (bsum / area) * (bsum / area) < p.texture_threshold)
               continue;
@@ -211,6 +249,7 @@ Matches match(const Plane& a, const Plane& b, const ClassicDisparityParameters& 
   }
   return result;
 }
+
 Plane downsample(const Plane& a) {
   Plane out((a.width + 1) / 2, (a.height + 1) / 2);
   constexpr int weights[5]{1, 4, 6, 4, 1};
@@ -219,16 +258,19 @@ Plane downsample(const Plane& a) {
       unsigned value = 0;
       for (int r = -2; r <= 2; ++r)
         for (int c = -2; c <= 2; ++c) {
-          const int sy = std::clamp(y * 2 + r, 0, a.height - 1), sx = std::clamp(x * 2 + c, 0, a.width - 1);
-          value += unsigned(weights[r + 2] * weights[c + 2]) * a.pixels[std::size_t(sy) * a.width + sx];
+          const int sy = std::clamp(y * 2 + r, 0, a.height - 1),
+                    sx = std::clamp(x * 2 + c, 0, a.width - 1);
+          value +=
+              unsigned(weights[r + 2] * weights[c + 2]) * a.pixels[std::size_t(sy) * a.width + sx];
         }
       const auto i = std::size_t(y) * out.width + x;
       out.pixels[i] = static_cast<std::uint8_t>((value + 128) / 256);
-      out.domain[i] =
-          a.domain[std::size_t(std::min(y * 2, a.height - 1)) * a.width + std::min(x * 2, a.width - 1)];
+      out.domain[i] = a.domain[std::size_t(std::min(y * 2, a.height - 1)) * a.width +
+                               std::min(x * 2, a.width - 1)];
     }
   return out;
 }
+
 Matches pyramid_match(const Plane& a, const Plane& b, const ClassicDisparityParameters& p) {
   if (p.levels == 1) return match(a, b, p);
   std::vector<Plane> left{a}, right{b};
@@ -248,28 +290,32 @@ Matches pyramid_match(const Plane& a, const Plane& b, const ClassicDisparityPara
   }
   return matches;
 }
+
 float local_cost(const Plane& a, const Plane& b, int row, int col, int d,
                  const ClassicDisparityParameters& p) {
   const int hx = static_cast<int>(p.mask_width / 2), hy = static_cast<int>(p.mask_height / 2);
   double u = 0, v = 0, uu = 0, vv = 0, uv = 0, cost = 0;
   for (int y = row - hy; y <= row + hy; ++y)
     for (int x = col - hx; x <= col + hx; ++x) {
-      double aa = a.pixels[std::size_t(y) * a.width + x], bb = b.pixels[std::size_t(y) * b.width + x + d];
+      double aa = a.pixels[std::size_t(y) * a.width + x],
+             bb = b.pixels[std::size_t(y) * b.width + x + d];
       u += aa;
       v += bb;
       uu += aa * aa;
       vv += bb * bb;
       uv += aa * bb;
-      cost += p.method == ClassicDisparityParameters::Method::Sad ? std::abs(aa - bb) : (aa - bb) * (aa - bb);
+      cost += p.method == ClassicDisparityParameters::Method::Sad ? std::abs(aa - bb)
+                                                                  : (aa - bb) * (aa - bb);
     }
   return evaluate(u, v, uu, vv, uv, cost, double(2 * hx + 1) * (2 * hy + 1), p.method);
 }
 }  // namespace
+
 ClassicDisparityParameters classic_disparity_parameters(
     const core::Tuple& Method, const core::Tuple& MaskWidth, const core::Tuple& MaskHeight,
-    const core::Tuple& TextureThresh, const core::Tuple& MinDisparity, const core::Tuple& MaxDisparity,
-    const core::Tuple& NumLevels, const core::Tuple& ScoreThresh, const core::Tuple& Filter,
-    const core::Tuple& SubDisparity) {
+    const core::Tuple& TextureThresh, const core::Tuple& MinDisparity,
+    const core::Tuple& MaxDisparity, const core::Tuple& NumLevels, const core::Tuple& ScoreThresh,
+    const core::Tuple& Filter, const core::Tuple& SubDisparity) {
   ClassicDisparityParameters p;
   auto method = text(Method, "Method");
   if (method == "sad")
@@ -290,7 +336,8 @@ ClassicDisparityParameters classic_disparity_parameters(
   p.minimum = disparity(MinDisparity, "MinDisparity");
   p.maximum = disparity(MaxDisparity, "MaxDisparity");
   if (p.maximum < p.minimum)
-    fail("MaxDisparity", core::ErrorCode::InvalidValue, "maximum disparity must not be below minimum");
+    fail("MaxDisparity", core::ErrorCode::InvalidValue,
+         "maximum disparity must not be below minimum");
   p.levels = integer(NumLevels, "NumLevels");
   if (p.levels < 1 || p.levels > 31)
     fail("NumLevels", core::ErrorCode::InvalidValue, "number of levels must be positive");
@@ -311,19 +358,24 @@ ClassicDisparityParameters classic_disparity_parameters(
     fail("SubDisparity", core::ErrorCode::InvalidValue, "unknown subpixel mode");
   return p;
 }
-ClassicDisparityResult classic_binocular_disparity(const core::Image& left, const core::Image& right,
+
+ClassicDisparityResult classic_binocular_disparity(const core::Image& left,
+                                                   const core::Image& right,
                                                    const ClassicDisparityParameters& p) {
   const Plane a(left), b(right);
-  if (a.height != b.height) fail("ImageRect2", core::ErrorCode::InvalidValue, "image heights must agree");
+  if (a.height != b.height)
+    fail("ImageRect2", core::ErrorCode::InvalidValue, "image heights must agree");
   const int hx = static_cast<int>(p.mask_width / 2), hy = static_cast<int>(p.mask_height / 2);
   if (std::min(a.width, b.width) <= 2 * hx || a.height <= 2 * hy)
     fail("NumLevels", core::ErrorCode::InvalidValue, "correlation window exceeds the image");
   const auto divisor = std::int64_t(1) << (p.levels - 1);
   if ((std::min(a.width, b.width) + divisor - 1) / divisor <= 2 * hx ||
       (a.height + divisor - 1) / divisor <= 2 * hy)
-    fail("NumLevels", core::ErrorCode::InvalidValue, "correlation window exceeds the coarsest pyramid level");
-  ClassicDisparityResult output{core::Image::create(left.width(), left.height(), core::PixelType::Float32),
-                                core::Image::create(left.width(), left.height(), core::PixelType::Float32)};
+    fail("NumLevels", core::ErrorCode::InvalidValue,
+         "correlation window exceeds the coarsest pyramid level");
+  ClassicDisparityResult output{
+      core::Image::create(left.width(), left.height(), core::PixelType::Float32),
+      core::Image::create(left.width(), left.height(), core::PixelType::Float32)};
   auto search = p;
   if (p.interpolation) {
     --search.minimum;
@@ -353,9 +405,9 @@ ClassicDisparityResult classic_binocular_disparity(const core::Image& left, cons
         const auto i = std::size_t(y) * a.width + x;
         const int low = std::max<std::int64_t>(hx, x + p.minimum),
                   high = std::min<std::int64_t>(b.width - hx - 1, x + p.maximum);
-        searchable[i] =
-            a.domain[i] && low <= high &&
-            prefix[std::size_t(y) * (b.width + 1) + high + 1] > prefix[std::size_t(y) * (b.width + 1) + low];
+        searchable[i] = a.domain[i] && low <= high &&
+                        prefix[std::size_t(y) * (b.width + 1) + high + 1] >
+                            prefix[std::size_t(y) * (b.width + 1) + low];
       }
   }
   std::vector<core::RegionRun> runs;

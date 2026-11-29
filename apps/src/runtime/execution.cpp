@@ -25,35 +25,40 @@
 #include "model/sample_inputs.hpp"
 #include "runtime/worker_protocol.hpp"
 
+#include "model/input_data.hpp"
+#include "operators/spatial_operators.hpp"
+#include "operators/structured_light.hpp"
+
 namespace workbench {
-Result execute(const Document& inputSnapshot,
-               const std::function<void(int)>& started,
+Result execute(const Document& inputSnapshot, const std::function<void(int)>& started,
                const QVector<NodeOutput>* overrides) {
   Result result;
   QElapsedTimer total, algorithm;
   total.start();
   try {
-    auto normalized=inputSnapshot;
+    auto normalized = inputSnapshot;
     applyLegacyInputOverrides(normalized);
-    for (auto& node : normalized.workflow) if (multiViewInput(node)) {
-      const auto data = resolveSourceData(normalized, node.options["binding"].toString());
-      if (!data.views.isEmpty()) node.options["viewRoles"] = QJsonArray::fromStringList(data.views);
-    }
+    for (auto& node : normalized.workflow)
+      if (multiViewInput(node)) {
+        const auto data = resolveSourceData(normalized, node.options["binding"].toString());
+        if (!data.views.isEmpty())
+          node.options["viewRoles"] = QJsonArray::fromStringList(data.views);
+      }
     // Legacy overrides are now materialized. Recursive processing stages must
     // retain their upstream pixels/domains instead of reapplying the raw root.
     if (std::none_of(normalized.workflow.begin(), normalized.workflow.end(),
-                     [](const Parameters& p){return sourceTool(p.algorithm);}))
+                     [](const Parameters& p) {
+                       return sourceTool(p.algorithm);
+                     }))
       normalized.sourceInputs.clear();
-    const auto& snapshot=normalized;
-    if (!snapshot.calibrationJob.isEmpty())
-      return executeCalibrationJob(snapshot);
+    const auto& snapshot = normalized;
+    if (!snapshot.calibrationJob.isEmpty()) return executeCalibrationJob(snapshot);
     if (snapshot.runWorkflow && !overrides) {
       for (int i = 0; i < snapshot.workflow.size(); ++i)
-        if ((snapshot.workflowScope.isEmpty() || snapshot.workflowScope.contains(i)) && workflowNodeSettings(snapshot, i).iteratePose &&
+        if ((snapshot.workflowScope.isEmpty() || snapshot.workflowScope.contains(i)) &&
+            workflowNodeSettings(snapshot, i).iteratePose &&
             (snapshot.workflowTarget < 0 || snapshot.workflowTarget == i ||
-             workflowAncestors(workflowConnections(snapshot),
-                               snapshot.workflowTarget)
-                 .contains(i)))
+             workflowAncestors(workflowConnections(snapshot), snapshot.workflowTarget).contains(i)))
           return executeInstances(snapshot, started);
     }
     if (!snapshot.runWorkflow && snapshot.applyActiveRange) {
@@ -75,16 +80,13 @@ Result execute(const Document& inputSnapshot,
       const auto sources = workflowSources(snapshot);
       const auto order = workflowOrder(snapshot, true);
       const auto links = workflowConnections(snapshot);
-      const auto nodeNames =
-          workflowNodeNames(snapshot.workflow, snapshot.workflowLabels);
-      if (snapshot.workflowTarget < -1 ||
-          snapshot.workflowTarget >= snapshot.workflow.size())
+      const auto nodeNames = workflowNodeNames(snapshot.workflow, snapshot.workflowLabels);
+      if (snapshot.workflowTarget < -1 || snapshot.workflowTarget >= snapshot.workflow.size())
         throw std::runtime_error("节点调试目标已失效");
       auto required = snapshot.workflowTarget >= 0
                           ? workflowAncestors(links, snapshot.workflowTarget)
                           : snapshot.workflowScope;
-      if (snapshot.workflowTarget >= 0)
-        required.append(snapshot.workflowTarget);
+      if (snapshot.workflowTarget >= 0) required.append(snapshot.workflowTarget);
       QStringList names;
       QVector<QPair<QString, double>> steps;
       QVector<NodeOutput> outputs(snapshot.workflow.size());
@@ -94,8 +96,7 @@ Result execute(const Document& inputSnapshot,
       double elapsed = 0;
       for (int i : order) {
         if (!required.isEmpty() && !required.contains(i)) continue;
-        if (overrides && i < overrides->size() &&
-            (*overrides)[i].state != NodeState::Pending) {
+        if (overrides && i < overrides->size() && (*overrides)[i].state != NodeState::Pending) {
           outputs[i] = (*overrides)[i];
           elapsed += outputs[i].algorithmMs;
           names << nodeNames[i];
@@ -110,8 +111,7 @@ Result execute(const Document& inputSnapshot,
             blocked << nodeNames[upstream];
         if (!blocked.isEmpty()) {
           n.state = NodeState::Blocked;
-          n.error = QStringLiteral("上游失败：%1")
-                        .arg(blocked.join(QStringLiteral("、")));
+          n.error = QStringLiteral("上游失败：%1").arg(blocked.join(QStringLiteral("、")));
           continue;
         }
         if (started) started(i);
@@ -119,39 +119,53 @@ Result execute(const Document& inputSnapshot,
         stage.runWorkflow = false;
         stage.parameters = snapshot.workflow[i];
         try {
-          const auto calibration=workflowCalibrationModel(snapshot,i,outputs);
-          if(!calibration.isEmpty()) {
-            stage.parameters.calibrationArtifact=calibration;
-            stage.workflow[i].calibrationArtifact=calibration;
+          const auto calibration = workflowCalibrationModel(snapshot, i, outputs);
+          if (!calibration.isEmpty()) {
+            stage.parameters.calibrationArtifact = calibration;
+            stage.workflow[i].calibrationArtifact = calibration;
           }
-          if(calibrationTool(stage.parameters.algorithm)) {
-            const int source=workflowNodeSettings(snapshot,i).dataA;
-            if(source<0 || source>=outputs.size() || !workflowAncestors(links, i).contains(source) || !outputs[source].sourceData)
+          if (calibrationTool(stage.parameters.algorithm)) {
+            const int source = workflowNodeSettings(snapshot, i).dataA;
+            if (source < 0 || source >= outputs.size() ||
+                !workflowAncestors(links, i).contains(source) || !outputs[source].sourceData)
               throw std::runtime_error("标定须选择已连通的原始图像、多视或序列输入节点");
-            const auto& cell=*outputs[source].sourceData;
-            if(!acceptsData(stage.parameters.algorithm,outputType(snapshot.workflow[source])))
+            const auto& cell = *outputs[source].sourceData;
+            if (!acceptsData(stage.parameters.algorithm, outputType(snapshot.workflow[source])))
               throw std::runtime_error("标定输入类型不匹配");
-            const auto r=executeWorkflowCalibration(stage,cell,snapshot.workflow[source].options["binding"].toString());
-            n.calibrationResult=r.calibrationResult;n.spatial=r.spatial;n.inputImage=n.outputImage=r.outputImage;
-            n.inputPreview=n.preview=r.preview;n.objects=r.objects;n.measureName=r.measureName;
-            n.coordinateFrame=outputs[source].coordinateFrame;n.effectiveDomain=n.inputImage.GetDomain();
-            n.algorithmMs=r.algorithmMs;n.totalMs=r.totalMs;n.state=NodeState::Success;
-            names<<nodeNames[i];steps.append({nodeNames[i],n.algorithmMs});elapsed+=n.algorithmMs;continue;
+            const auto r = executeWorkflowCalibration(
+                stage, cell, snapshot.workflow[source].options["binding"].toString());
+            n.calibrationResult = r.calibrationResult;
+            n.spatial = r.spatial;
+            n.inputImage = n.outputImage = r.outputImage;
+            n.inputPreview = n.preview = r.preview;
+            n.objects = r.objects;
+            n.measureName = r.measureName;
+            n.coordinateFrame = outputs[source].coordinateFrame;
+            n.effectiveDomain = n.inputImage.GetDomain();
+            n.algorithmMs = r.algorithmMs;
+            n.totalMs = r.totalMs;
+            n.state = NodeState::Success;
+            names << nodeNames[i];
+            steps.append({nodeNames[i], n.algorithmMs});
+            elapsed += n.algorithmMs;
+            continue;
           }
           if (executeInputNode(stage, i, outputs, n)) {
-            names << nodeNames[i]; steps.append({nodeNames[i], n.algorithmMs}); elapsed += n.algorithmMs;
+            names << nodeNames[i];
+            steps.append({nodeNames[i], n.algorithmMs});
+            elapsed += n.algorithmMs;
             continue;
           }
           const auto settings = workflowNodeSettings(snapshot, i);
-          const int selectedImage = settings.inputs.contains("Image") ? settings.inputs["Image"].node : sources[i];
-          if (!dataTool(stage.parameters.algorithm) && (selectedImage < -1 ||
-              !workflowImageSources(snapshot, i).contains(selectedImage)))
+          const int selectedImage =
+              settings.inputs.contains("Image") ? settings.inputs["Image"].node : sources[i];
+          if (!dataTool(stage.parameters.algorithm) &&
+              (selectedImage < -1 || !workflowImageSources(snapshot, i).contains(selectedImage)))
             throw std::runtime_error("未连接有效图像输入");
           if ((stage.parameters.algorithm == Algorithm::StereoRectify ||
                stage.parameters.algorithm == Algorithm::StructuredDecode) &&
               sources[i] != -1)
-            throw std::runtime_error(
-                "双目校正须直接连接采集输入，不能仅变更左图");
+            throw std::runtime_error("双目校正须直接连接采集输入，不能仅变更左图");
           auto resolved = outputs;
           // n references outputs[i]. Detach the adapter table before reading
           // outputs through QVector's non-const API, which would otherwise
@@ -164,8 +178,11 @@ Result execute(const Document& inputSnapshot,
             if (ref.node >= outputs.size() || !workflowAncestors(links, i).contains(ref.node))
               throw std::runtime_error("所选输入已断开，请重新选择来源");
             if (!ref.output.isEmpty()) {
-              const auto choices = compatibleOutputs(snapshot.workflow[ref.node], stage.parameters, slot);
-              if (std::none_of(choices.begin(), choices.end(), [&](const OutputPort& p) { return p.key == ref.output; }))
+              const auto choices =
+                  compatibleOutputs(snapshot.workflow[ref.node], stage.parameters, slot);
+              if (std::none_of(choices.begin(), choices.end(), [&](const OutputPort& p) {
+                    return p.key == ref.output;
+                  }))
                 throw std::runtime_error("所选输出已失效或类型不兼容");
               resolved[ref.node] = selectOutput(outputs[ref.node], ref.output);
             }
@@ -176,20 +193,23 @@ Result execute(const Document& inputSnapshot,
             stage.image = resolved[imageSource].outputImage;
             stage.preview = resolved[imageSource].preview;
           }
-          const int rasterSource=dataTool(stage.parameters.algorithm) && settings.dataA>=0 && settings.dataA<outputs.size()
-                                   ? resolve("ObjectA", settings.dataA) : imageSource;
-          if (rasterSource>=0 && resolved[rasterSource].outputImage.CountObj()) {
-            stage.image=resolved[rasterSource].outputImage;
-            stage.preview=resolved[rasterSource].preview.isNull() ? resolved[rasterSource].inputPreview : resolved[rasterSource].preview;
+          const int rasterSource = dataTool(stage.parameters.algorithm) && settings.dataA >= 0 &&
+                                           settings.dataA < outputs.size()
+                                       ? resolve("ObjectA", settings.dataA)
+                                       : imageSource;
+          if (rasterSource >= 0 && resolved[rasterSource].outputImage.CountObj()) {
+            stage.image = resolved[rasterSource].outputImage;
+            stage.preview = resolved[rasterSource].preview.isNull()
+                                ? resolved[rasterSource].inputPreview
+                                : resolved[rasterSource].preview;
           }
-          const auto rasterFrame = rasterSource >= 0 ? resolved[rasterSource].coordinateFrame : snapshot.coordinateFrame;
+          const auto rasterFrame =
+              rasterSource >= 0 ? resolved[rasterSource].coordinateFrame : snapshot.coordinateFrame;
           if (settings.scope == ScopeMode::Region) resolve("Region", settings.regionSource);
           if (settings.poseSource >= 0) resolve("Match", settings.poseSource);
           if (settings.poseSource >= 0 &&
-              workflowObjectSources(snapshot, i, "Match")
-                  .contains(settings.poseSource) &&
-              settings.poseInstance >=
-                  outputs[settings.poseSource].objects.size()) {
+              workflowObjectSources(snapshot, i, "Match").contains(settings.poseSource) &&
+              settings.poseInstance >= outputs[settings.poseSource].objects.size()) {
             n.state = NodeState::Blocked;
             n.error = QStringLiteral("定位未找到所选实例，当前节点未执行");
             continue;
@@ -223,14 +243,16 @@ Result execute(const Document& inputSnapshot,
               const auto ref = inputBinding(settings, slot);
               if (index < 0 || index >= outputs.size() ||
                   !workflowAncestors(links, i).contains(index) ||
-                  (ref.output.isEmpty() && !acceptsData(
-                      stage.parameters.algorithm,
-                      outputType(snapshot.workflow[index]),
-                      second)))
+                  (ref.output.isEmpty() &&
+                   !acceptsData(stage.parameters.algorithm, outputType(snapshot.workflow[index]),
+                                second)))
                 throw std::runtime_error("类型化输入未连接或类型不匹配");
               if (!ref.output.isEmpty()) {
-                const auto choices = compatibleOutputs(snapshot.workflow[index], stage.parameters, slot);
-                if (std::none_of(choices.begin(), choices.end(), [&](const OutputPort& p) { return p.key == ref.output; }))
+                const auto choices =
+                    compatibleOutputs(snapshot.workflow[index], stage.parameters, slot);
+                if (std::none_of(choices.begin(), choices.end(), [&](const OutputPort& p) {
+                      return p.key == ref.output;
+                    }))
                   throw std::runtime_error("所选输出已失效或类型不兼容");
               }
               auto& selected = second ? inputB : inputA;
@@ -238,9 +260,8 @@ Result execute(const Document& inputSnapshot,
               return &selected;
             };
             const auto* a = source(settings.dataA, false);
-            const auto* b = needsSecondInput(stage.parameters)
-                                ? source(settings.dataB, true)
-                                : nullptr;
+            const auto* b =
+                needsSecondInput(stage.parameters) ? source(settings.dataB, true) : nullptr;
             if (a->captureContext) {
               applyCaptureContext(stage, *a->captureContext);
               n.captureContext = a->captureContext;
@@ -250,31 +271,33 @@ Result execute(const Document& inputSnapshot,
             if (a->outputImage.CountObj()) {
               stage.image = a->outputImage;
               n.inputImage = stage.image;
-              n.inputPreview =
-                  a->preview.isNull() ? a->inputPreview : a->preview;
+              n.inputPreview = a->preview.isNull() ? a->inputPreview : a->preview;
               stage.preview = n.inputPreview;
             }
             if (b && b->coordinateFrame != n.coordinateFrame &&
                 stage.parameters.algorithm != Algorithm::StereoDisparity)
               throw std::runtime_error("输入坐标系不同，不能直接测量");
             output = executeGeometry(stage, a, b);
-            if (stage.parameters.algorithm == Algorithm::StereoImage || stage.parameters.algorithm == Algorithm::StructuredImage) {
+            if (stage.parameters.algorithm == Algorithm::StereoImage ||
+                stage.parameters.algorithm == Algorithm::StructuredImage) {
               const auto key = stage.parameters.algorithm == Algorithm::StructuredImage
                                    ? structuredImageKey(stage.parameters)
-                                   : stage.parameters.options.value("component").toInt() == 0
-                                   ? QString("left") : QString("right");
+                               : stage.parameters.options.value("component").toInt() == 0
+                                   ? QString("left")
+                                   : QString("right");
               n.coordinateFrame = a->spatial->rasters[key].frame;
               n.inputImage = output.outputImage;
               n.inputPreview = output.preview;
               n.effectiveDomain = output.outputImage.GetDomain();
-            } else if (!output.spatial) output.spatial = a->spatial;
+            } else if (!output.spatial)
+              output.spatial = a->spatial;
           } else
             output = execute(stage);
-          n.coordinateFrame =
-              processingFrame(n.coordinateFrame, stage.parameters);
+          n.coordinateFrame = processingFrame(n.coordinateFrame, stage.parameters);
           n.spatial = output.spatial;
           if (n.spatial && spatialTool(stage.parameters.algorithm) &&
-              stage.parameters.algorithm != Algorithm::StereoImage && stage.parameters.algorithm != Algorithm::StructuredImage)
+              stage.parameters.algorithm != Algorithm::StereoImage &&
+              stage.parameters.algorithm != Algorithm::StructuredImage)
             n.coordinateFrame = n.spatial->frame;
           n.outputImage = output.outputImage;
           n.preview = output.preview;
@@ -285,11 +308,9 @@ Result execute(const Document& inputSnapshot,
           n.algorithmMs = output.algorithmMs;
           n.totalMs = output.totalMs;
           n.error = output.error;
-          n.state =
-              output.error.isEmpty() ? NodeState::Success : NodeState::Error;
+          n.state = output.error.isEmpty() ? NodeState::Success : NodeState::Error;
           for (const auto& trained : output.trainedModels) {
-            if (trained.id == settings.modelId)
-              n.modelKey = trained.artifactKey;
+            if (trained.id == settings.modelId) n.modelKey = trained.artifactKey;
             for (auto& m : models)
               if (m.id == trained.id) m = trained;
             bool found = false;
@@ -308,9 +329,8 @@ Result execute(const Document& inputSnapshot,
         steps.append({names.last(), n.algorithmMs});
         elapsed += n.algorithmMs;
       }
-      result.outputNode = snapshot.workflowTarget >= 0
-                              ? snapshot.workflowTarget
-                              : workflowOutputNode(snapshot);
+      result.outputNode =
+          snapshot.workflowTarget >= 0 ? snapshot.workflowTarget : workflowOutputNode(snapshot);
       if (result.outputNode >= 0 && result.outputNode < outputs.size()) {
         const auto& out = outputs[result.outputNode];
         if (out.state == NodeState::Success || !out.objects.isEmpty()) {
@@ -326,11 +346,9 @@ Result execute(const Document& inputSnapshot,
       } else
         result.error = QStringLiteral("请指定流程输出节点");
       for (int i = 0; i < outputs.size(); ++i)
-        if (outputs[i].state == NodeState::Error ||
-            outputs[i].state == NodeState::Blocked) {
+        if (outputs[i].state == NodeState::Error || outputs[i].state == NodeState::Blocked) {
           if (!result.error.isEmpty()) result.error += "；";
-          result.error +=
-              nodeNames[i] + QStringLiteral("：") + outputs[i].error;
+          result.error += nodeNames[i] + QStringLiteral("：") + outputs[i].error;
         }
       result.steps = steps;
       result.nodeOutputs = std::move(outputs);
@@ -339,23 +357,20 @@ Result execute(const Document& inputSnapshot,
       result.totalMs = total.nsecsElapsed() / 1e6;
       return result;
     }
-    if (sourceTool(snapshot.parameters.algorithm)) throw std::runtime_error("数据输入节点请在工作流中配置和调试");
+    if (sourceTool(snapshot.parameters.algorithm))
+      throw std::runtime_error("数据输入节点请在工作流中配置和调试");
     if (!snapshot.hasImage()) throw std::runtime_error("请先打开图像");
     const auto& p = snapshot.parameters;
     p.validate();
-    validateRoi(snapshot.roi, snapshot.preview.width(),
-                snapshot.preview.height());
+    validateRoi(snapshot.roi, snapshot.preview.width(), snapshot.preview.height());
     algorithm.start();
     auto input = snapshot.image;
     if (p.algorithm == Algorithm::Filter || p.algorithm == Algorithm::Gray) {
-      if (snapshot.roi.kind != RoiKind::None)
-        input = input.ReduceDomain(makeRegion(snapshot.roi));
+      if (snapshot.roi.kind != RoiKind::None) input = input.ReduceDomain(makeRegion(snapshot.roi));
       if (p.algorithm == Algorithm::Filter) {
-        result.outputImage =
-            p.filter == 0 ? input.MeanImage(p.mask, p.mask)
-            : p.filter == 1
-                ? input.GaussFilter(p.mask)
-                : input.MedianImage("square", p.mask / 2, "continued");
+        result.outputImage = p.filter == 0   ? input.MeanImage(p.mask, p.mask)
+                             : p.filter == 1 ? input.GaussFilter(p.mask)
+                                             : input.MedianImage("square", p.mask / 2, "continued");
       } else
         result.outputImage = p.gray == 1             ? input.InvertImage()
                              : input.Channels() == 3 ? input.Rgb1ToGray()
@@ -371,19 +386,15 @@ Result execute(const Document& inputSnapshot,
     if (p.algorithm == Algorithm::StereoRectify || p.algorithm == Algorithm::StructuredDecode)
       return executeSpatial(snapshot);
     if (spatialTool(p.algorithm))
-      throw std::runtime_error(
-          "此算子需要连接双目或点云输入，请在工作流中使用或调试节点");
+      throw std::runtime_error("此算子需要连接双目或点云输入，请在工作流中使用或调试节点");
     if (imageProcessingTool(p.algorithm)) return executeProcessing(snapshot);
     if (dataTool(p.algorithm)) {
-      if (p.algorithm == Algorithm::Measure ||
-          p.algorithm == Algorithm::Judge ||
-          p.algorithm == Algorithm::ScaleCalibration ||
-          p.algorithm == Algorithm::RegionBoolean ||
+      if (p.algorithm == Algorithm::Measure || p.algorithm == Algorithm::Judge ||
+          p.algorithm == Algorithm::ScaleCalibration || p.algorithm == Algorithm::RegionBoolean ||
           p.algorithm == Algorithm::PlaneMeasure)
         throw std::runtime_error(
             "数据算子需要类型化上游，请拖入工作流并连接，或从流程节点列表调试");
-      if (snapshot.roi.kind != RoiKind::None)
-        input = input.ReduceDomain(makeRegion(snapshot.roi));
+      if (snapshot.roi.kind != RoiKind::None) input = input.ReduceDomain(makeRegion(snapshot.roi));
       auto stage = snapshot;
       stage.image = input;
       return executeGeometry(stage, nullptr, nullptr);
@@ -393,13 +404,10 @@ Result execute(const Document& inputSnapshot,
     // pixels would otherwise create artificial Canny edges at the ROI boundary.
     if (input.Channels() == 3)
       input = input.FullDomain().Rgb1ToGray().ReduceDomain(input.GetDomain());
-    if (p.algorithm == Algorithm::ShapeMatch ||
-        p.algorithm == Algorithm::NccMatch) {
+    if (p.algorithm == Algorithm::ShapeMatch || p.algorithm == Algorithm::NccMatch) {
       if (snapshot.modelsRequired || !snapshot.modelBinding.isEmpty()) {
-        const auto* resource =
-            findModel(snapshot.models, snapshot.modelBinding);
-        if (!resource)
-          throw std::runtime_error("请在模板页设置参考图像和训练范围");
+        const auto* resource = findModel(snapshot.models, snapshot.modelBinding);
+        if (!resource) throw std::runtime_error("请在模板页设置参考图像和训练范围");
         auto model = *resource;
         try {
           result = findWithModel(snapshot, model);
@@ -421,32 +429,25 @@ Result execute(const Document& inputSnapshot,
             snapshot.separateTemplateRoi ? snapshot.templateRoi : snapshot.roi;
         if (templateRange.kind == RoiKind::None)
           throw std::runtime_error("请选择模板图像，或先绘制模板 ROI");
-        validateRoi(templateRange, snapshot.preview.width(),
-                    snapshot.preview.height());
-        auto templateInput =
-            snapshot.templateImage.CountObj() ? snapshot.templateImage : input;
-        if (templateInput.Channels() == 3)
-          templateInput = templateInput.Rgb1ToGray();
-        pattern =
-            templateInput.ReduceDomain(makeRegion(templateRange)).CropDomain();
+        validateRoi(templateRange, snapshot.preview.width(), snapshot.preview.height());
+        auto templateInput = snapshot.templateImage.CountObj() ? snapshot.templateImage : input;
+        if (templateInput.Channels() == 3) templateInput = templateInput.Rgb1ToGray();
+        pattern = templateInput.ReduceDomain(makeRegion(templateRange)).CropDomain();
         if (snapshot.separateTemplateRoi && snapshot.roi.kind != RoiKind::None)
           input = input.ReduceDomain(makeRegion(snapshot.roi));
       }
       constexpr double radians = 3.14159265358979323846 / 180.;
-      const double start = p.angleStart * radians,
-                   extent = p.angleExtent * radians;
+      const double start = p.angleStart * radians, extent = p.angleExtent * radians;
       mv::MvTuple rows, columns, angles, scores;
       if (p.algorithm == Algorithm::ShapeMatch) {
-        const auto model = pattern.CreateShapeModel(
-            1, start, extent, .05, "none", "use_polarity", 30, 10);
-        input.FindShapeModel(model, start, extent, p.score, p.matches, .5,
-                             "least_squares", 1, .9, &rows, &columns, &angles,
-                             &scores);
-      } else {
         const auto model =
-            pattern.CreateNccModel(1, start, extent, .05, "use_polarity");
-        input.FindNccModel(model, start, extent, p.score, p.matches, .5, "true",
-                           1, &rows, &columns, &angles, &scores);
+            pattern.CreateShapeModel(1, start, extent, .05, "none", "use_polarity", 30, 10);
+        input.FindShapeModel(model, start, extent, p.score, p.matches, .5, "least_squares", 1, .9,
+                             &rows, &columns, &angles, &scores);
+      } else {
+        const auto model = pattern.CreateNccModel(1, start, extent, .05, "use_polarity");
+        input.FindNccModel(model, start, extent, p.score, p.matches, .5, "true", 1, &rows, &columns,
+                           &angles, &scores);
       }
       result.algorithmMs = algorithm.nsecsElapsed() / 1e6;
       for (std::size_t i = 0; i < rows.Length(); ++i) {
@@ -457,6 +458,7 @@ Result execute(const Document& inputSnapshot,
         object.angle = -angles.D(i) / radians;  // SDK CCW -> Qt image clockwise
         object.values["sdkAngle"] = angles.D(i) / radians;
         object.values["angle"] = object.angle;
+        object.values["scale"] = 1.;
         const double width = static_cast<double>(pattern.Width()) - 1;
         const double height = static_cast<double>(pattern.Height()) - 1;
         QPainterPath rectangle;
@@ -473,8 +475,7 @@ Result execute(const Document& inputSnapshot,
       result.totalMs = total.nsecsElapsed() / 1e6;
       return result;
     }
-    if (snapshot.roi.kind != RoiKind::None)
-      input = input.ReduceDomain(makeRegion(snapshot.roi));
+    if (snapshot.roi.kind != RoiKind::None) input = input.ReduceDomain(makeRegion(snapshot.roi));
     mv::MvRegion regions;
     mv::MvXLDCont edges;
     std::int64_t count;
@@ -487,15 +488,16 @@ Result execute(const Document& inputSnapshot,
         result.steps.append({QStringLiteral("全局自动阈值 %1").arg(used), 0});
       } else if (method == 2) {
         const int width = p.options.value("localWindow").toInt(31);
-        regions = input.DynThreshold(input.MeanImage(width, width), p.options.value("localOffset").toDouble(8), polarity);
+        regions = input.DynThreshold(input.MeanImage(width, width),
+                                     p.options.value("localOffset").toDouble(8), polarity);
       } else {
         regions = input.Threshold(p.minimum, p.maximum);
       }
       if (p.opening > 0) regions = regions.OpeningCircle(p.opening);
       regions = regions.Connection().SelectShape(
           "area", "and", p.minimumArea,
-          std::max(p.minimumArea, static_cast<double>(snapshot.image.Width()) *
-                                      snapshot.image.Height()));
+          std::max(p.minimumArea,
+                   static_cast<double>(snapshot.image.Width()) * snapshot.image.Height()));
       count = regions.CountObj();
       result.regions = regions;
       result.measureName = QStringLiteral("面积 / px²");
@@ -508,12 +510,10 @@ Result execute(const Document& inputSnapshot,
       result.pipeline = QStringLiteral("边缘提取 · Canny");
     }
     result.algorithmMs = algorithm.nsecsElapsed() / 1e6;
-    result.steps.append(
-        {operatorDefinition(p.algorithm).name, result.algorithmMs});
+    result.steps.append({operatorDefinition(p.algorithm).name, result.algorithmMs});
     // Explicit display budgets avoid unbounded path allocation; never
     // silently truncate results.
-    if (count > 10000)
-      throw std::runtime_error("结果超过 10000 个对象，请缩小 ROI 或调整参数");
+    if (count > 10000) throw std::runtime_error("结果超过 10000 个对象，请缩小 ROI 或调整参数");
     std::size_t points = 0;
     for (std::int64_t i = 1; i <= count; ++i) {
       ResultObject object;
@@ -527,12 +527,10 @@ Result execute(const Document& inputSnapshot,
         mv::MvTuple rows, starts, ends;
         region.GetRegionRuns(&rows, &starts, &ends);
         points += rows.Length();
-        if (points > 2000000)
-          throw std::runtime_error("叠加几何超过 200 万项，请缩小 ROI");
+        if (points > 2000000) throw std::runtime_error("叠加几何超过 200 万项，请缩小 ROI");
         object.overlay.setFillRule(Qt::WindingFill);
         for (std::size_t j = 0; j < rows.Length(); ++j)
-          object.overlay.addRect(starts.D(j) - .5, rows.D(j) - .5,
-                                 ends.D(j) - starts.D(j) + 1, 1);
+          object.overlay.addRect(starts.D(j) - .5, rows.D(j) - .5, ends.D(j) - starts.D(j) + 1, 1);
       } else {
         const auto contour = edges.SelectObj(i);
         object.type = "XLD";
@@ -540,8 +538,7 @@ Result execute(const Document& inputSnapshot,
         mv::MvTuple rows, columns;
         contour.GetContourXld(&rows, &columns);
         points += rows.Length();
-        if (points > 2000000)
-          throw std::runtime_error("叠加几何超过 200 万项，请缩小 ROI");
+        if (points > 2000000) throw std::runtime_error("叠加几何超过 200 万项，请缩小 ROI");
         for (std::size_t j = 0; j < rows.Length(); ++j) {
           const QPointF point(columns.D(j), rows.D(j));
           if (j == 0)
@@ -563,6 +560,7 @@ Result execute(const Document& inputSnapshot,
   result.totalMs = total.nsecsElapsed() / 1e6;
   return result;
 }
+
 ExecutionService::ExecutionService(QObject* parent, const QString& program)
     : QObject(parent),
       program_(program.isEmpty() ? QCoreApplication::applicationDirPath() +
@@ -572,34 +570,56 @@ ExecutionService::ExecutionService(QObject* parent, const QString& program)
 #endif
                                  : program) {
 }
-ExecutionService::~ExecutionService() { cancel(); }
+
+ExecutionService::~ExecutionService() {
+  shutdown();
+}
+
 void ExecutionService::cancel() {
   ++generation_;
   auto* process = worker_;
   worker_ = nullptr;
-  if (process) {
-    disconnect(process, nullptr, this, nullptr);
-    if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER")) qInfo() << "[worker] cancel" << process->processId() << process->property("node");
-    if(process->state()!=QProcess::NotRunning) {
-      process->kill();
-      process->waitForFinished(1500);
-    }
-    // A node-progress slot may cancel while QProcess is emitting readyRead.
-    // Retire the worker immediately, then defer destruction until that
-    // signal stack has unwound. Keep parent ownership for shutdown cleanup.
-    process->setObjectName({});
+  if (!process) return;
+  disconnect(process, nullptr, this, nullptr);
+  if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))
+    qInfo() << "[worker] cancel" << process->processId() << process->property("node");
+  process->setObjectName({});
+  if (process->state() == QProcess::NotRunning) {
     process->deleteLater();
+    return;
   }
-  directory_.reset();
+  connect(process, &QProcess::stateChanged, process, [process](QProcess::ProcessState state) {
+    if (state == QProcess::NotRunning) process->deleteLater();
+  });
+  if (process->state() == QProcess::Starting)
+    connect(process, &QProcess::started, process, [process] {
+      process->kill();
+    });
+  process->kill();
 }
-bool ExecutionService::start(const Document& snapshot, quint64 revision) {
-  if (busy()) return false;
+
+void ExecutionService::shutdown() {
+  if (closing_) return;
+  closing_ = true;
+  cancel();
+  for (auto* process : findChildren<QProcess*>(QString(), Qt::FindDirectChildrenOnly))
+    if (process->state() != QProcess::NotRunning) process->waitForFinished(-1);
+  // A cancelled I/O job still owns its snapshot and scratch files. Join it
+  // while Qt and the SDK are alive, including jobs from earlier generations.
+  for (auto* thread : findChildren<QThread*>(QString(), Qt::FindDirectChildrenOnly))
+    thread->wait();
+}
+
+bool ExecutionService::start(const Document& snapshot, quint64 revision,
+                             const std::shared_ptr<QTemporaryDir>& calibrationCache) {
+  if (closing_ || busy()) return false;
   auto directory = std::make_shared<QTemporaryDir>();
   if (!directory->isValid()) throw std::runtime_error("无法创建计算任务目录");
   const bool trace = qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER");
   if (trace) qInfo() << "[worker] serialize" << revision << directory->path();
-  directory_ = directory;
   auto* process = new QProcess(this);
+  // Keep the scratch directory alive even after a running process is retired.
+  connect(process, &QObject::destroyed, [directory, calibrationCache] {});
   process->setObjectName("algorithmWorker");
   worker_ = process;
   const auto generation = ++generation_;
@@ -620,78 +640,180 @@ bool ExecutionService::start(const Document& snapshot, quint64 revision) {
       if (!line.startsWith("node:")) continue;
       bool ok = false;
       const int node = line.mid(5).toInt(&ok);
-      if (ok && node >= 0 && node < nodes &&
-          process->property("node").toInt() != node) {
+      if (ok && node >= 0 && node < nodes && process->property("node").toInt() != node) {
         process->setProperty("node", node);
-        if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER")) qInfo() << "[worker] node" << revision << node;
+        if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))
+          qInfo() << "[worker] node" << revision << node;
         emit nodeStarted(revision, node);
         if (generation_ != generation || worker_ != process) return;
       }
     }
   };
   connect(process, &QProcess::readyReadStandardOutput, this, consumeProgress);
+  constexpr int stderrLimit = 4096;
+  auto stderrTail = std::make_shared<QByteArray>();
+  auto consumeErrors = [process, stderrTail] {
+    const auto chunk = process->readAllStandardError();
+    if (chunk.size() >= stderrLimit) {
+      *stderrTail = chunk.right(stderrLimit);
+    } else {
+      stderrTail->remove(0, std::max(0, stderrTail->size() + chunk.size() - stderrLimit));
+      stderrTail->append(chunk);
+    }
+  };
+  connect(process, &QProcess::readyReadStandardError, this, consumeErrors);
+  const auto lastNode = [process] {
+    const auto node = process->property("node").toInt();
+    return node >= 0 ? QStringLiteral("，最后开始节点 %1").arg(node + 1) : QString();
+  };
+  const int timeoutMs = qEnvironmentVariableIntValue("MVKIT_STUDIO_WORKER_TIMEOUT_MS");
+  if (timeoutMs > 0) {
+    auto* watchdog = new QTimer(process);
+    watchdog->setSingleShot(true);
+    watchdog->setTimerType(Qt::PreciseTimer);
+    watchdog->setInterval(timeoutMs);
+    connect(process, &QProcess::started, watchdog, [watchdog] {
+      watchdog->start();
+    });
+    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), watchdog,
+            &QTimer::stop);
+    connect(watchdog, &QTimer::timeout, this,
+            [this, process, generation, revision, lastNode, timeoutMs] {
+              if (generation_ != generation || worker_ != process ||
+                  process->state() != QProcess::Running)
+                return;
+              Result result;
+              result.error =
+                  QStringLiteral("计算进程超时（限时 %1 ms%2）").arg(timeoutMs).arg(lastNode());
+              qWarning().noquote() << "[worker]" << result.error;
+              cancel();
+              emit completed(revision, result);
+            });
+  }
 #ifdef Q_OS_WIN
-  process->setCreateProcessArgumentsModifier(
-      [](QProcess::CreateProcessArguments* args) {
-        args->flags |= 0x08000000;  // CREATE_NO_WINDOW: worker and test
-                                    // helper are hidden.
-      });
+  process->setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* args) {
+    args->flags |= 0x08000000;  // CREATE_NO_WINDOW: worker and test
+                                // helper are hidden.
+  });
 #endif
-  auto finish = [this, process, snapshot, revision, consumeProgress,
-                 generation](bool failedToStart) {
+  auto finish = [this, process, snapshot, revision, consumeProgress, consumeErrors, stderrTail,
+                 directory, generation,
+                 lastNode](int exitCode, QProcess::ExitStatus status, const QString& launchError) {
     if (generation_ != generation || worker_ != process) return;
     consumeProgress();
     if (generation_ != generation || worker_ != process) return;
-    if(process->property("decoding").toBool())return;
-    process->setProperty("decoding",true);
-    auto result=std::make_shared<Result>();const auto directory=directory_;
-    auto* decoding=QThread::create([result,directory,snapshot,failedToStart,revision]{
-      QElapsedTimer timer;timer.start();
-      try {
-        if(failedToStart)throw std::runtime_error("无法启动计算进程，请保留程序旁的 mv_studio_worker 及依赖文件");
-        *result=readWorkerResult(directory->filePath("result.bin"),snapshot);
-      } catch(const std::exception& error){result->error=QString::fromUtf8(error.what());}
-      catch(...){result->error=QStringLiteral("读取任务结果失败");}
-      if(qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))qInfo()<<"[worker] deserialize-finished"<<revision<<timer.elapsed()<<result->error;
+    if (process->property("decoding").toBool()) return;
+    process->setProperty("decoding", true);
+    consumeErrors();
+    const auto stderrText = QString::fromUtf8(*stderrTail).trimmed();
+    const auto code = status == QProcess::CrashExit
+                          ? QStringLiteral("0x") + QString::number(quint32(exitCode), 16).toUpper()
+                          : QString::number(exitCode);
+    const auto context = QStringLiteral("计算进程退出码 %1").arg(code) + lastNode();
+    const auto detail = stderrText.isEmpty() ? QString() : QStringLiteral("\n") + stderrText;
+    auto deliver = [this, process, generation, revision](const Result& result) {
+      if (generation_ != generation || worker_ != process) return;
+      worker_ = nullptr;
+      process->deleteLater();
+      emit completed(revision, result);
+    };
+    if (!launchError.isEmpty() || status == QProcess::CrashExit) {
+      Result result;
+      result.error = !launchError.isEmpty()
+                         ? QStringLiteral("无法启动计算进程：") + launchError
+                         : QStringLiteral("计算进程崩溃（%1）%2").arg(context, detail);
+      qWarning().noquote() << "[worker]" << result.error;
+      deliver(result);
+      return;
+    }
+    auto result = std::make_shared<Result>();
+    auto* decoding =
+        QThread::create([result, directory, snapshot, revision, exitCode, context, detail] {
+          QElapsedTimer timer;
+          timer.start();
+          const auto path = directory->filePath("result.bin");
+          QString readError;
+          try {
+            if (QFile::exists(path))
+              *result = readWorkerResult(path, snapshot);
+            else
+              readError = QStringLiteral("计算进程没有生成结果文件");
+          } catch (const std::exception& error) {
+            readError = QStringLiteral("计算进程结果无效：") + QString::fromUtf8(error.what());
+          } catch (...) {
+            readError = QStringLiteral("计算进程结果无法解码");
+          }
+          const bool unexpectedExit = exitCode != 0 && result->error.isEmpty();
+          if (!readError.isEmpty()) {
+            result->error = QStringLiteral("%1（%2）%3").arg(readError, context, detail);
+          } else if (unexpectedExit) {
+            *result = {};
+            result->error = QStringLiteral("计算进程异常退出（%1）%2").arg(context, detail);
+          }
+          if (exitCode != 0 || !readError.isEmpty()) {
+            if (!readError.isEmpty() || unexpectedExit)
+              qWarning().noquote() << "[worker]" << result->error;
+            else
+              qWarning().noquote() << "[worker]" << context << result->error << detail;
+          }
+          if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))
+            qInfo() << "[worker] deserialize-finished" << revision << timer.elapsed()
+                    << result->error;
+        });
+    decoding->setParent(this);
+    connect(decoding, &QThread::finished, this, [deliver, result] {
+      deliver(*result);
     });
-    connect(decoding,&QThread::finished,this,[this,process,generation,revision,result]{
-      if(generation_!=generation || worker_!=process)return;
-      worker_=nullptr;directory_.reset();
-      if(qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))qInfo()<<"[worker] completed"<<revision<<process->exitCode()<<process->exitStatus()<<result->error;
-      process->deleteLater();emit completed(revision,*result);
-    });
-    connect(decoding,&QThread::finished,decoding,&QObject::deleteLater);
+    connect(decoding, &QThread::finished, decoding, &QObject::deleteLater);
     decoding->start();
   };
-  connect(process,
-          QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
-          [finish](int, QProcess::ExitStatus) { finish(false); });
-  connect(process, &QProcess::errorOccurred, this,
-          [this, finish](QProcess::ProcessError error) {
-            if (error == QProcess::FailedToStart)
-              QTimer::singleShot(0, this, [finish] { finish(true); });
+  connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+          [finish](int code, QProcess::ExitStatus status) {
+            finish(code, status, {});
           });
-  auto preparationError=std::make_shared<QString>();
-  auto* preparation=QThread::create([directory,snapshot,preparationError,trace,revision]{
-    QElapsedTimer timer;timer.start();
-    try { writeWorkerRequest(directory->filePath("request.bin"),snapshot); }
-    catch(const std::exception& error){*preparationError=QString::fromUtf8(error.what());}
-    catch(...){*preparationError=QStringLiteral("任务快照准备失败");}
-    if(trace)qInfo()<<"[worker] serialize-finished"<<revision<<timer.elapsed()<<*preparationError;
+  connect(process, &QProcess::errorOccurred, this,
+          [this, process, finish](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart)
+              QTimer::singleShot(0, this, [finish, errorText = process->errorString()] {
+                finish(-1, QProcess::NormalExit, errorText);
+              });
+          });
+  auto preparationError = std::make_shared<QString>();
+  auto* preparation = QThread::create([directory, snapshot, preparationError, trace, revision] {
+    QElapsedTimer timer;
+    timer.start();
+    try {
+      writeWorkerRequest(directory->filePath("request.bin"), snapshot);
+    } catch (const std::exception& error) {
+      *preparationError = QString::fromUtf8(error.what());
+    } catch (...) {
+      *preparationError = QStringLiteral("任务快照准备失败");
+    }
+    if (trace)
+      qInfo() << "[worker] serialize-finished" << revision << timer.elapsed() << *preparationError;
   });
   // The independent job owns the scratch directory until writing is finished.
   // Cancellation retires this generation without waiting on serialization.
-  connect(preparation,&QThread::finished,this,[this,process,generation,revision,preparationError,directory,cache = snapshot.batchCalibrationDirectory]{
-    if(generation_!=generation || worker_!=process)return;
-    if(!preparationError->isEmpty()) {
-      Result result;result.error=*preparationError;worker_=nullptr;directory_.reset();process->deleteLater();emit completed(revision,result);return;
-    }
-    if(qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))qInfo()<<"[worker] launch"<<revision<<program_;
-    QStringList args{directory->path()};
-    if (!cache.isEmpty()) args << cache;
-    process->start(program_, args);
-  });
-  connect(preparation,&QThread::finished,preparation,&QObject::deleteLater);
+  preparation->setParent(this);
+  connect(preparation, &QThread::finished, this,
+          [this, process, generation, revision, preparationError, directory,
+           cache = snapshot.batchCalibrationDirectory] {
+            if (generation_ != generation || worker_ != process) return;
+            if (!preparationError->isEmpty()) {
+              Result result;
+              result.error = *preparationError;
+              worker_ = nullptr;
+              process->deleteLater();
+              emit completed(revision, result);
+              return;
+            }
+            if (qEnvironmentVariableIsSet("MVKIT_STUDIO_TRACE_WORKER"))
+              qInfo() << "[worker] launch" << revision << program_;
+            QStringList args{directory->path()};
+            if (!cache.isEmpty()) args << cache;
+            process->start(program_, args);
+          });
+  connect(preparation, &QThread::finished, preparation, &QObject::deleteLater);
   preparation->start();
   return true;
 }

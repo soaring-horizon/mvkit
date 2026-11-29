@@ -4,24 +4,29 @@
 namespace mv::regionproc {
 namespace {
 using namespace extended;
-std::size_t count_parts(std::size_t length, double target, bool halcon_layout=false) {
-  const double parts=std::floor(double(length)/target+.5);
-  if(halcon_layout) {
-    check(std::isfinite(parts)&&parts<=INT32_MAX,"partition_rectangle","Width/Height","partition count must fit Int32");
-    return static_cast<std::size_t>(std::max(1.,parts));
+
+std::size_t count_parts(std::size_t length, double target, bool halcon_layout = false) {
+  const double parts = std::floor(double(length) / target + .5);
+  if (halcon_layout) {
+    check(std::isfinite(parts) && parts <= INT32_MAX, "partition_rectangle", "Width/Height",
+          "partition count must fit Int32");
+    return static_cast<std::size_t>(std::max(1., parts));
   }
-  return static_cast<std::size_t>(std::clamp(parts,1.,double(length)));
+  return static_cast<std::size_t>(std::clamp(parts, 1., double(length)));
 }
+
 void append_part(std::vector<Region>& out, const Region& region, RectI64 box) {
   auto part = region.clipped(box);
   if (!part.empty()) out.push_back(std::move(part));
 }
 }  // namespace
-mv::core::Regions partition_rectangle(const mv::core::Regions& regions,
-                                      double width, double height, bool halcon_layout) {
-  check(std::isfinite(width) && (halcon_layout?width>0:width>=1) && std::isfinite(height) &&
-            (halcon_layout?height>0:height>=1),
-        "partition_rectangle", "Width/Height", halcon_layout?"finite positive sizes required":"finite sizes >=1 required");
+
+mv::core::Regions partition_rectangle(const mv::core::Regions& regions, double width, double height,
+                                      bool halcon_layout) {
+  check(std::isfinite(width) && (halcon_layout ? width > 0 : width >= 1) && std::isfinite(height) &&
+            (halcon_layout ? height > 0 : height >= 1),
+        "partition_rectangle", "Width/Height",
+        halcon_layout ? "finite positive sizes required" : "finite sizes >=1 required");
   std::vector<Region> out;
   for (std::size_t k = 0; k < regions.size(); ++k) {
     const auto& r = regions[k];
@@ -32,12 +37,12 @@ mv::core::Regions partition_rectangle(const mv::core::Regions& regions,
     }
     const auto w = extent(box->col_min, box->col_max, "partition_rectangle"),
                h = extent(box->row_min, box->row_max, "partition_rectangle");
-    const auto nx = count_parts(w, width,halcon_layout), ny = count_parts(h, height,halcon_layout);
+    const auto nx = count_parts(w, width, halcon_layout),
+               ny = count_parts(h, height, halcon_layout);
     // 框内规范覆盖证明每单元满；两跨度已满足原 Int32 守卫，w*h 在 UInt64 内。
     const bool rectangle_profile = (nx > 1 || ny > 1) && r.area() == std::uint64_t(w) * h;
     const auto boundary = [](std::size_t i, std::size_t length, std::size_t count) {
-      return static_cast<std::size_t>(std::floor(double(i) * double(length) /
-                                                  double(count) + .5));
+      return static_cast<std::size_t>(std::floor(double(i) * double(length) / double(count) + .5));
     };
     // 只批量构造严格非空的满矩形网格；零宽单元及超大网格保留原裁剪和错误顺序。
     if (rectangle_profile && nx <= w && ny <= h && nx <= 4096 / ny) {
@@ -55,17 +60,17 @@ mv::core::Regions partition_rectangle(const mv::core::Regions& regions,
       continue;
     }
     for (std::size_t y = 0; y < ny; ++y) {
-      if(halcon_layout&&boundary(y,h,ny)>=h)break;
+      if (halcon_layout && boundary(y, h, ny) >= h) break;
       for (std::size_t x = 0; x < nx; ++x) {
-        const RectI64 part_box{
-            add(box->row_min, boundary(y, h, ny)),
-            add(box->col_min, boundary(x, w, nx)),
-            add(box->row_min, boundary(y + 1, h, ny) - 1),
-            add(box->col_min, boundary(x + 1, w, nx) - 1)};
+        const RectI64 part_box{add(box->row_min, boundary(y, h, ny)),
+                               add(box->col_min, boundary(x, w, nx)),
+                               add(box->row_min, boundary(y + 1, h, ny) - 1),
+                               add(box->col_min, boundary(x + 1, w, nx) - 1)};
         if (rectangle_profile && part_box.row_min <= part_box.row_max &&
             part_box.col_min <= part_box.col_max)
           out.push_back(Region::rectangle(part_box));
-        else if(halcon_layout)out.push_back(r.clipped(part_box));
+        else if (halcon_layout)
+          out.push_back(r.clipped(part_box));
         else
           append_part(out, r, part_box);
       }
@@ -73,12 +78,12 @@ mv::core::Regions partition_rectangle(const mv::core::Regions& regions,
   }
   return Regions{std::move(out)};
 }
-mv::core::Regions partition_dynamic(const mv::core::Regions& regions,
-                                    double distance, double percent, bool halcon_layout) {
-  check(std::isfinite(distance) && distance >= 1 && std::isfinite(percent) &&
-            percent >= 0 && percent <= 100,
-        "partition_dynamic", "Distance/Percent",
-        "distance >=1 and percent in [0,100] required");
+
+mv::core::Regions partition_dynamic(const mv::core::Regions& regions, double distance,
+                                    double percent, bool halcon_layout) {
+  check(std::isfinite(distance) && distance >= 1 && std::isfinite(percent) && percent >= 0 &&
+            percent <= 100,
+        "partition_dynamic", "Distance/Percent", "distance >=1 and percent in [0,100] required");
   std::vector<Region> out;
   for (std::size_t k = 0; k < regions.size(); ++k) {
     const auto& r = regions[k];
@@ -93,68 +98,90 @@ mv::core::Regions partition_dynamic(const mv::core::Regions& regions,
       out.push_back(r);
       continue;
     }
-    const auto rows=std::uint64_t(box->row_max)-std::uint64_t(box->row_min)+1;
-    const bool rectangle_profile=rows && rows<=UINT64_MAX/w && r.area()==rows*w;
+    const auto rows = std::uint64_t(box->row_max) - std::uint64_t(box->row_min) + 1;
+    const bool rectangle_profile = rows && rows <= UINT64_MAX / w && r.area() == rows * w;
     ExecutionContext context;
-    std::pmr::vector<std::int64_t> top(context.scratch_resource()), bottom(context.scratch_resource());
+    std::pmr::vector<std::int64_t> top(context.scratch_resource()),
+        bottom(context.scratch_resource());
     std::pmr::vector<unsigned char> occupied(context.scratch_resource());
     std::pmr::vector<std::int64_t> column_area(context.scratch_resource());
     if (!rectangle_profile && !halcon_layout) {
-      top.assign(w,INT64_MAX);bottom.assign(w,INT64_MIN);occupied.assign(w,0);
-    if (r.area() / w >= 8) {
-      // 规范行递增，首末覆盖精确给出旧列 min/max；后继链接使各列只访问一次。
-      std::pmr::vector<std::uint32_t> next(w+1,context.scratch_resource());
-      std::iota(next.begin(),next.end(),std::uint32_t{0});
-      const auto find = [&](std::uint32_t x) {
-        auto root=x;
-        while (next[root]!=root) root=next[root];
-        while (next[x]!=x) {const auto parent=next[x];next[x]=root;x=parent;}
-        return root;
-      };
-      const auto input=r.runs();
-      const auto visit = [&](const RegionRun& run,bool first) {
-        const auto begin=static_cast<std::uint32_t>(std::uint64_t(run.col_begin)-std::uint64_t(box->col_min));
-        const auto end=static_cast<std::uint32_t>(std::uint64_t(run.col_end)-std::uint64_t(box->col_min));
-        auto x=find(begin);
-        while (x<=end) {
-          if (first) {top[x]=run.row;occupied[x]=1;} else bottom[x]=run.row;
-          const auto successor=find(x+1);next[x]=successor;x=successor;
-        }
-      };
-      for (const auto& run:input) visit(run,true);
-      std::iota(next.begin(),next.end(),std::uint32_t{0});
-      for (auto it=input.rbegin();it!=input.rend();++it) visit(*it,false);
-    } else {
-    for (const auto& run : r.runs())
-      for (auto x = static_cast<std::size_t>(std::uint64_t(run.col_begin) -
-                                             std::uint64_t(box->col_min));
-           x <= std::uint64_t(run.col_end) - std::uint64_t(box->col_min); ++x) {
-        top[x] = std::min<std::int64_t>(top[x], run.row);
-        bottom[x] = std::max<std::int64_t>(bottom[x], run.row);
-        occupied[x] = 1;
+      top.assign(w, INT64_MAX);
+      bottom.assign(w, INT64_MIN);
+      occupied.assign(w, 0);
+      if (r.area() / w >= 8) {
+        // 规范行递增，首末覆盖精确给出旧列 min/max；后继链接使各列只访问一次。
+        std::pmr::vector<std::uint32_t> next(w + 1, context.scratch_resource());
+        std::iota(next.begin(), next.end(), std::uint32_t{0});
+        const auto find = [&](std::uint32_t x) {
+          auto root = x;
+          while (next[root] != root)
+            root = next[root];
+          while (next[x] != x) {
+            const auto parent = next[x];
+            next[x] = root;
+            x = parent;
+          }
+          return root;
+        };
+        const auto input = r.runs();
+        const auto visit = [&](const RegionRun& run, bool first) {
+          const auto begin = static_cast<std::uint32_t>(std::uint64_t(run.col_begin) -
+                                                        std::uint64_t(box->col_min));
+          const auto end =
+              static_cast<std::uint32_t>(std::uint64_t(run.col_end) - std::uint64_t(box->col_min));
+          auto x = find(begin);
+          while (x <= end) {
+            if (first) {
+              top[x] = run.row;
+              occupied[x] = 1;
+            } else
+              bottom[x] = run.row;
+            const auto successor = find(x + 1);
+            next[x] = successor;
+            x = successor;
+          }
+        };
+        for (const auto& run : input)
+          visit(run, true);
+        std::iota(next.begin(), next.end(), std::uint32_t{0});
+        for (auto it = input.rbegin(); it != input.rend(); ++it)
+          visit(*it, false);
+      } else {
+        for (const auto& run : r.runs())
+          for (auto x = static_cast<std::size_t>(std::uint64_t(run.col_begin) -
+                                                 std::uint64_t(box->col_min));
+               x <= std::uint64_t(run.col_end) - std::uint64_t(box->col_min); ++x) {
+            top[x] = std::min<std::int64_t>(top[x], run.row);
+            bottom[x] = std::max<std::int64_t>(bottom[x], run.row);
+            occupied[x] = 1;
+          }
       }
-    }
     }
     // HALCON 搜索实际列面积，包含孔洞及不相连游程；差分事件在 O(runs+width) 计算，无需栅格化。
-    if(halcon_layout&&!rectangle_profile) {
-      column_area.assign(w+1,0);
-      for(const auto& run:r.runs()) {
-        const auto first=static_cast<std::size_t>(std::uint64_t(run.col_begin)-std::uint64_t(box->col_min));
-        const auto after=static_cast<std::size_t>(std::uint64_t(run.col_end)-std::uint64_t(box->col_min)+1);
-        ++column_area[first];--column_area[after];
+    if (halcon_layout && !rectangle_profile) {
+      column_area.assign(w + 1, 0);
+      for (const auto& run : r.runs()) {
+        const auto first =
+            static_cast<std::size_t>(std::uint64_t(run.col_begin) - std::uint64_t(box->col_min));
+        const auto after =
+            static_cast<std::size_t>(std::uint64_t(run.col_end) - std::uint64_t(box->col_min) + 1);
+        ++column_area[first];
+        --column_area[after];
       }
-      for(std::size_t i=1;i<w;++i)column_area[i]+=column_area[i-1];
+      for (std::size_t i = 1; i < w; ++i)
+        column_area[i] += column_area[i - 1];
     }
-    const auto radius = static_cast<std::size_t>(
-        std::min(double(w), std::floor(distance * (percent * .01) + .5)));
+    const auto radius =
+        static_cast<std::size_t>(std::min(double(w), std::floor(distance * (percent * .01) + .5)));
     std::size_t previous = 0;
     bool finished = false;
     for (std::size_t i = 1; i < n; ++i) {
-      const auto initial = static_cast<std::size_t>(
-          std::floor(double(i) * double(w) / double(n) + .5));
-      if(halcon_layout && initial<previous)continue;
-      const auto lo = std::max(
-          halcon_layout?std::size_t{0}:previous, initial > radius ? initial - radius : std::size_t{0});
+      const auto initial =
+          static_cast<std::size_t>(std::floor(double(i) * double(w) / double(n) + .5));
+      if (halcon_layout && initial < previous) continue;
+      const auto lo = std::max(halcon_layout ? std::size_t{0} : previous,
+                               initial > radius ? initial - radius : std::size_t{0});
       // w 处虚拟列高度为零，可消费最终切点。
       const auto hi = std::min(w, initial + radius);
       std::size_t best = lo;
@@ -165,21 +192,26 @@ mv::core::Regions partition_dynamic(const mv::core::Regions& regions,
       for (auto x = lo; x <= hi; ++x) {
         const double value =
             x < w && rectangle_profile
-                ? double(std::uint64_t(box->row_max)-std::uint64_t(box->row_min))+1
-                : halcon_layout && x<w ? double(column_area[x])
-                : x < w && occupied[x]
-                    ? double(std::uint64_t(bottom[x])-std::uint64_t(top[x]))+1 : 0;
-        if (value < score || (value == score && (gap(x) < gap(best) || (halcon_layout && gap(x)==gap(best) && x>best)))) {
+                ? double(std::uint64_t(box->row_max) - std::uint64_t(box->row_min)) + 1
+            : halcon_layout && x < w ? double(column_area[x])
+            : x < w && occupied[x]   ? double(std::uint64_t(bottom[x]) - std::uint64_t(top[x])) + 1
+                                     : 0;
+        if (value < score ||
+            (value == score &&
+             (gap(x) < gap(best) || (halcon_layout && gap(x) == gap(best) && x > best)))) {
           best = x;
           score = value;
         }
       }
-      if(halcon_layout && best<previous)continue;
-      const RectI64 part_box{box->row_min,add(box->col_min,previous),box->row_max,
-                             add(box->col_min,std::min(best,w-1))};
-      if (rectangle_profile) out.push_back(Region::rectangle(part_box));
-      else if(halcon_layout)out.push_back(r.clipped(part_box));
-      else append_part(out,r,part_box);
+      if (halcon_layout && best < previous) continue;
+      const RectI64 part_box{box->row_min, add(box->col_min, previous), box->row_max,
+                             add(box->col_min, std::min(best, w - 1))};
+      if (rectangle_profile)
+        out.push_back(Region::rectangle(part_box));
+      else if (halcon_layout)
+        out.push_back(r.clipped(part_box));
+      else
+        append_part(out, r, part_box);
       if (best == w) {
         finished = true;
         break;
@@ -193,22 +225,28 @@ mv::core::Regions partition_dynamic(const mv::core::Regions& regions,
       }
     }
     if (!finished) {
-      const RectI64 part_box{box->row_min,add(box->col_min,previous),box->row_max,box->col_max};
-      if (rectangle_profile) out.push_back(Region::rectangle(part_box));
-      else if(halcon_layout)out.push_back(r.clipped(part_box));
-      else append_part(out,r,part_box);
+      const RectI64 part_box{box->row_min, add(box->col_min, previous), box->row_max, box->col_max};
+      if (rectangle_profile)
+        out.push_back(Region::rectangle(part_box));
+      else if (halcon_layout)
+        out.push_back(r.clipped(part_box));
+      else
+        append_part(out, r, part_box);
     }
   }
   return Regions{std::move(out)};
 }
-mv::core::Regions sort_characters(const mv::core::Regions& regions, SortOrder order,
-                                  SortAxis axis, double overlap_fraction, bool coordinate_overlap) {
+
+mv::core::Regions sort_characters(const mv::core::Regions& regions, SortOrder order, SortAxis axis,
+                                  double overlap_fraction, bool coordinate_overlap) {
   ExecutionContext context;
   auto* memory = context.scratch_resource();
+
   struct Box {
     std::int64_t lo, hi, secondary;
     std::size_t index;
   };
+
   std::pmr::vector<Box> boxes{memory};
   std::pmr::vector<std::size_t> empty{memory};
   for (std::size_t i = 0; i < regions.size(); ++i) {
@@ -242,7 +280,8 @@ mv::core::Regions sort_characters(const mv::core::Regions& regions, SortOrder or
   for (std::size_t first = 0; first < by_lo.size();) {
     const auto representative = by_lo[first];
     auto last = first + 1;
-    while (overlap_fraction < 1 && last < by_lo.size() && boxes[by_lo[last]].lo == boxes[representative].lo &&
+    while (overlap_fraction < 1 && last < by_lo.size() &&
+           boxes[by_lo[last]].lo == boxes[representative].lo &&
            boxes[by_lo[last]].hi == boxes[representative].hi) {
       parent[by_lo[last]] = representative;
       ++last;
@@ -262,11 +301,15 @@ mv::core::Regions sort_characters(const mv::core::Regions& regions, SortOrder or
       if (root(i) == root(j)) continue;
       const auto lo = std::max(boxes[i].lo, boxes[j].lo), hi = std::min(boxes[i].hi, boxes[j].hi);
       if (lo > hi) continue;
-      const double overlap = double(std::uint64_t(hi) - std::uint64_t(lo)) + (coordinate_overlap?0:1);
-      const double span =
-          std::min(double(std::uint64_t(boxes[i].hi) - std::uint64_t(boxes[i].lo)) + (coordinate_overlap?0:1),
-                   double(std::uint64_t(boxes[j].hi) - std::uint64_t(boxes[j].lo)) + (coordinate_overlap?0:1));
-      if (overlap > overlap_fraction * span || (coordinate_overlap&&span==0&&lo==hi&&overlap_fraction<1)) parent[root(j)] = root(i);
+      const double overlap =
+          double(std::uint64_t(hi) - std::uint64_t(lo)) + (coordinate_overlap ? 0 : 1);
+      const double span = std::min(double(std::uint64_t(boxes[i].hi) - std::uint64_t(boxes[i].lo)) +
+                                       (coordinate_overlap ? 0 : 1),
+                                   double(std::uint64_t(boxes[j].hi) - std::uint64_t(boxes[j].lo)) +
+                                       (coordinate_overlap ? 0 : 1));
+      if (overlap > overlap_fraction * span ||
+          (coordinate_overlap && span == 0 && lo == hi && overlap_fraction < 1))
+        parent[root(j)] = root(i);
     }
   }
   std::pmr::vector<std::int64_t> group_min(boxes.size(), INT64_MAX, memory);
@@ -290,12 +333,15 @@ mv::core::Regions sort_characters(const mv::core::Regions& regions, SortOrder or
   });
   std::vector<Region> out;
   out.reserve(regions.size());
-  for (auto i : indices) out.push_back(regions[boxes[i].index]);
-  for (auto i : empty) out.push_back(regions[i]);
+  for (auto i : indices)
+    out.push_back(regions[boxes[i].index]);
+  for (auto i : empty)
+    out.push_back(regions[i]);
   return Regions{std::move(out)};
 }
-mv::core::Regions select_rectangles(const mv::core::Regions& regions,
-                                    StandardShape shape, double percent) {
+
+mv::core::Regions select_rectangles(const mv::core::Regions& regions, StandardShape shape,
+                                    double percent) {
   std::vector<Region> out;
   for (std::size_t i = 0; i < regions.size(); ++i) {
     const auto& r = regions[i];
@@ -310,8 +356,7 @@ mv::core::Regions select_rectangles(const mv::core::Regions& regions,
       const auto b = smallest_rectangle2(r);
       area = (2 * b.length1 + 1) * (2 * b.length2 + 1);
     }
-    if (100 * std::min(1., double(r.area()) / area) > percent)
-      out.push_back(r);
+    if (100 * std::min(1., double(r.area()) / area) > percent) out.push_back(r);
   }
   return Regions{std::move(out)};
 }

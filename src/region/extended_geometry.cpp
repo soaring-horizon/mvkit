@@ -5,13 +5,16 @@
 namespace mv::regionproc {
 namespace {
 using namespace extended;
+
 struct Point {
   double x, y;
 };
+
 double cross(Point a, Point b, Point c) {
   return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 }
-Region convex(const Region& region, bool halcon_boundary=false) {
+
+Region convex(const Region& region, bool halcon_boundary = false) {
   if (region.empty()) return region;
   const auto bounds = *region.bounding_box();
   // 规范游程元数据已含 geometry_bounds 检查的极值。
@@ -43,7 +46,8 @@ Region convex(const Region& region, bool halcon_boundary=false) {
     points.reserve(row_bound * 2);
     for (std::size_t begin = 0; begin < runs.size();) {
       std::size_t end = begin + 1;
-      while (end < runs.size() && runs[end].row == runs[begin].row) ++end;
+      while (end < runs.size() && runs[end].row == runs[begin].row)
+        ++end;
       points.push_back({double(runs[begin].col_begin), double(runs[begin].row)});
       points.push_back({double(runs[end - 1].col_end), double(runs[begin].row)});
       begin = end;
@@ -54,14 +58,18 @@ Region convex(const Region& region, bool halcon_boundary=false) {
       points.push_back({double(r.col_end), double(r.row)});
     }
   }
-  std::sort(points.begin(), points.end(),
-            [](Point a, Point b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+  std::sort(points.begin(), points.end(), [](Point a, Point b) {
+    return a.x < b.x || (a.x == b.x && a.y < b.y);
+  });
   points.erase(std::unique(points.begin(), points.end(),
-                           [](Point a, Point b) { return a.x == b.x && a.y == b.y; }),
+                           [](Point a, Point b) {
+                             return a.x == b.x && a.y == b.y;
+                           }),
                points.end());
   if (points.size() == 1) return region;
   for (auto p : points) {
-    while (hull.size() >= 2 && cross(hull[hull.size() - 2], hull.back(), p) <= 0) hull.pop_back();
+    while (hull.size() >= 2 && cross(hull[hull.size() - 2], hull.back(), p) <= 0)
+      hull.pop_back();
     hull.push_back(p);
   }
   const auto lower = hull.size();
@@ -82,36 +90,55 @@ Region convex(const Region& region, bool halcon_boundary=false) {
     columns.append(hull[0].x);
   }
   // 即使浮点边界舍入，并集仍保留全部原像素。
-  auto result=gen_region_polygon_filled(rows, columns).united(region);
-  if(halcon_boundary) {
-    geometry_bounds(region,"shape_trans");
+  auto result = gen_region_polygon_filled(rows, columns).united(region);
+  if (halcon_boundary) {
+    geometry_bounds(region, "shape_trans");
     std::vector<RegionRun> boundary;
-    for(std::size_t i=0;i<hull.size();++i) {
-      auto x0=static_cast<std::int64_t>(hull[i].x),y0=static_cast<std::int64_t>(hull[i].y);
-      auto x1=static_cast<std::int64_t>(hull[(i+1)%hull.size()].x),y1=static_cast<std::int64_t>(hull[(i+1)%hull.size()].y);
-      if(y0==y1){boundary.push_back({y0,std::min(x0,x1),std::max(x0,x1)});continue;}
-      if(y0>y1){std::swap(x0,x1);std::swap(y0,y1);}
-      const auto dx=std::abs(x1-x0),dy=-std::abs(y1-y0),sx=x0<x1?std::int64_t{1}:std::int64_t{-1};
-      auto error=dx+dy;
-      for(;;) {
-        boundary.push_back({y0,x0,x0});if(x0==x1&&y0==y1)break;
-        const auto twice=2*error;
-        if(twice>=dy){error+=dy;x0+=sx;}if(twice<=dx){error+=dx;++y0;}
+    for (std::size_t i = 0; i < hull.size(); ++i) {
+      auto x0 = static_cast<std::int64_t>(hull[i].x), y0 = static_cast<std::int64_t>(hull[i].y);
+      auto x1 = static_cast<std::int64_t>(hull[(i + 1) % hull.size()].x),
+           y1 = static_cast<std::int64_t>(hull[(i + 1) % hull.size()].y);
+      if (y0 == y1) {
+        boundary.push_back({y0, std::min(x0, x1), std::max(x0, x1)});
+        continue;
+      }
+      if (y0 > y1) {
+        std::swap(x0, x1);
+        std::swap(y0, y1);
+      }
+      const auto dx = std::abs(x1 - x0), dy = -std::abs(y1 - y0),
+                 sx = x0 < x1 ? std::int64_t{1} : std::int64_t{-1};
+      auto error = dx + dy;
+      for (;;) {
+        boundary.push_back({y0, x0, x0});
+        if (x0 == x1 && y0 == y1) break;
+        const auto twice = 2 * error;
+        if (twice >= dy) {
+          error += dy;
+          x0 += sx;
+        }
+        if (twice <= dx) {
+          error += dx;
+          ++y0;
+        }
       }
     }
-    result=result.united(Region::from_runs(boundary));
+    result = result.united(Region::from_runs(boundary));
   }
   return result;
 }
 }  // namespace
-mv::core::Regions shape_trans(const mv::core::Regions& regions, ShapeTransform mode, bool halcon_boundary) {
+
+mv::core::Regions shape_trans(const mv::core::Regions& regions, ShapeTransform mode,
+                              bool halcon_boundary) {
   check(mode <= ShapeTransform::Rectangle1, "shape_trans", "Mode", "invalid transform");
   return map(regions, [&](const Region& r) {
-    if (mode == ShapeTransform::Convex) return convex(r,halcon_boundary);
+    if (mode == ShapeTransform::Convex) return convex(r, halcon_boundary);
     const auto b = r.bounding_box();
     return b ? Region::rectangle(*b) : r;
   });
 }
+
 mv::core::Regions affine_trans_region(const mv::core::Regions& regions,
                                       const mv::core::Tuple& matrix) {
   constexpr auto op = "affine_trans_region";
@@ -126,7 +153,8 @@ mv::core::Regions affine_trans_region(const mv::core::Regions& regions,
   const double det = m[0] * m[4] - m[1] * m[3];
   check(std::isfinite(det) && det != 0, op, "Matrix", "nonsingular finite determinant required");
   std::array<double, 4> inv{m[4] / det, -m[1] / det, -m[3] / det, m[0] / det};
-  for (double v : inv) check(std::isfinite(v), op, "Matrix", "inverse overflow");
+  for (double v : inv)
+    check(std::isfinite(v), op, "Matrix", "inverse overflow");
   return map(regions, [&](const Region& r) {
     if (r.empty()) return r;
     geometry_bounds(r, op);

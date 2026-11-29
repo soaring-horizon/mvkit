@@ -21,6 +21,40 @@
 namespace mv::reconstruction {
 namespace {
 
+// Budget new allocations for the complete stereo call. Input images are
+// caller-owned. All cost, census and SGM buffers share the remaining budget.
+constexpr std::size_t stereoWorkspaceLimit = 2ULL * 1024 * 1024 * 1024;
+class StereoWorkspace final : public std::pmr::memory_resource {
+ public:
+  void reserve_images(std::size_t width, std::size_t height, std::size_t bytes_per_pixel) {
+    StereoAllocationBudget row{budget_.remaining};
+    row.reserve(width, bytes_per_pixel);
+    budget_.reserve(height, width * bytes_per_pixel);
+  }
+  [[nodiscard]] StereoAllocationBudget budget() const noexcept { return budget_; }
+
+ private:
+  void* do_allocate(std::size_t bytes, std::size_t alignment) override {
+    budget_.reserve(bytes, 1);
+    try {
+      return upstream_->allocate(bytes, alignment);
+    } catch (...) {
+      budget_.remaining += bytes;
+      throw;
+    }
+  }
+  void do_deallocate(void* pointer, std::size_t bytes, std::size_t alignment) override {
+    upstream_->deallocate(pointer, bytes, alignment);
+    budget_.remaining += bytes;
+  }
+  bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
+    return this == &other;
+  }
+
+  StereoAllocationBudget budget_{stereoWorkspaceLimit};
+  std::pmr::memory_resource* upstream_ = mv::runtime::scratch_resource();
+};
+
 enum class Similarity { CensusDense, CensusSparse, Sad };
 enum class Method { Accurate, Fast, VeryFast };
 
@@ -208,7 +242,7 @@ StereoSimilarity to_similarity(Similarity similarity) {
 DisparityResult solve_one(const core::Image& left, const core::Image& right, int min_disparity,
                           int max_disparity, int surface_smoothing, int edge_smoothing,
                           const Options& options, const core::Image* coarse_prior,
-                          std::pmr::memory_resource* memory) {
+                          StereoWorkspace* memory) {
   if (left.height() != right.height()) {
     throw core::Exception(core::Status::InvalidArgument, "binocular_disparity_ms",
                           "rectified images must have equal heights");
@@ -220,10 +254,11 @@ DisparityResult solve_one(const core::Image& left, const core::Image& right, int
   const std::size_t width = left.width();
   const std::size_t height = left.height();
   const std::size_t disparities = static_cast<std::size_t>(max_disparity - min_disparity + 1);
+  const bool use_cost_directly = surface_smoothing == 0 && edge_smoothing == 0;
   auto cost = build_cost_volume(left, right, min_disparity, max_disparity,
                                 to_similarity(options.similarity), coarse_prior,
-                                options.disparity_offset, memory);
-  const bool use_cost_directly = surface_smoothing == 0 && edge_smoothing == 0;
+                                options.disparity_offset, memory, CostStorage::Auto,
+                                memory->budget(), !use_cost_directly);
   CostVolume aggregated{memory};
   if (!use_cost_directly) {
     aggregated =
@@ -310,18 +345,22 @@ int automatic_levels(const core::Image& image, int disparity_count, Method metho
   }
   return levels;
 }
+int pyramid_levels(const core::Image& image, int disparity_count, const Options& options) {
+  if (options.method == Method::Accurate) return 1;
+  return (std::min)(options.num_levels == 0
+                        ? automatic_levels(image, disparity_count, options.method)
+                        : options.num_levels,
+                    8);
+}
 
 DisparityResult solve_method(const core::Image& left, const core::Image& right, int min_disparity,
                              int max_disparity, int surface_smoothing, int edge_smoothing,
-                             Options options, std::pmr::memory_resource* memory) {
+                             Options options, StereoWorkspace* memory) {
   if (options.method == Method::Accurate) {
     return solve_one(left, right, min_disparity, max_disparity, surface_smoothing, edge_smoothing,
                      options, nullptr, memory);
   }
-  int levels = options.num_levels == 0
-                   ? automatic_levels(left, max_disparity - min_disparity + 1, options.method)
-                   : options.num_levels;
-  levels = (std::min)(levels, 8);
+  const int levels = pyramid_levels(left, max_disparity - min_disparity + 1, options);
   std::pmr::vector<core::Image> left_pyramid{memory};
   std::pmr::vector<core::Image> right_pyramid{memory};
   left_pyramid.push_back(left);
@@ -368,7 +407,34 @@ DisparityResult binocular_disparity_ms(const core::Image& left, const core::Imag
   const int surface_smoothing = static_cast<int>(surface_smoothing_64);
   const int edge_smoothing = static_cast<int>(edge_smoothing_64);
   auto options = parse_options(generic_names, generic_values);
-  auto* memory = mv::runtime::scratch_resource();
+  if (left.empty() || right.empty() || left.height() != right.height())
+    throw core::Exception(core::Status::InvalidArgument, "binocular_disparity_ms",
+                          "rectified images must be nonempty and have equal heights");
+  StereoWorkspace workspace;
+  auto* memory = &workspace;
+  const int forward_levels = pyramid_levels(left, max_disparity - min_disparity + 1, options);
+  const int reverse_levels = options.consistency
+      ? pyramid_levels(right, max_disparity - min_disparity + 1, options) : 1;
+  const std::size_t result_bytes = options.quality
+      ? 3 * sizeof(float) + sizeof(std::uint8_t) + sizeof(std::uint16_t)
+      : 2 * sizeof(float);
+  memory->reserve_images(left.width(), left.height(), result_bytes);
+  if (forward_levels > 1)
+    memory->reserve_images((left.width() + 1) / 2, (left.height() + 1) / 2, result_bytes);
+  if (options.consistency) {
+    memory->reserve_images(right.width(), right.height(), 2 * sizeof(float));
+    if (reverse_levels > 1)
+      memory->reserve_images((right.width() + 1) / 2, (right.height() + 1) / 2, 2 * sizeof(float));
+  }
+  for (const auto* image : {&left, &right}) {
+    auto width = image->width();
+    auto height = image->height();
+    for (int level = 1; level < (std::max)(forward_levels, reverse_levels); ++level) {
+      width = (width + 1) / 2;
+      height = (height + 1) / 2;
+      memory->reserve_images(width, height, sizeof(float));
+    }
+  }
   auto output = solve_method(left, right, min_disparity, max_disparity, surface_smoothing,
                              edge_smoothing, options, memory);
   if (options.consistency) {

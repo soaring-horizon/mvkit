@@ -24,8 +24,10 @@ namespace {
 }
 
 std::string_view trim(std::string_view text) {
-  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) text.remove_prefix(1);
-  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) text.remove_suffix(1);
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())))
+    text.remove_prefix(1);
+  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())))
+    text.remove_suffix(1);
   return text;
 }
 
@@ -38,7 +40,8 @@ std::string_view strip_comment(std::string_view text) {
 std::vector<std::string> split_tokens(std::string_view text) {
   std::vector<std::string> tokens;
   std::istringstream in{std::string(text)};
-  for (std::string token; in >> token;) tokens.push_back(std::move(token));
+  for (std::string token; in >> token;)
+    tokens.push_back(std::move(token));
   return tokens;
 }
 
@@ -64,7 +67,9 @@ bool parse_f64(std::string_view text, double& out) {
   return true;
 }
 
-std::string line_prefix(std::size_t line_no) { return "line " + std::to_string(line_no) + ": "; }
+std::string line_prefix(std::size_t line_no) {
+  return "line " + std::to_string(line_no) + ": ";
+}
 
 bool regular_file_exists(const std::filesystem::path& path) {
   std::error_code ec;
